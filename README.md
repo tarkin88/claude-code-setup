@@ -109,7 +109,8 @@ Después pregunta si usarás Jira, y puedes correrlo otra vez para cambiar la re
 1. Los plugins declarados en `settings.json` se instalan al abrirlo; si falta alguno, usa `/plugin`.
 2. Inicia sesión en GitHub con `gh auth login`.
 3. Si usas Jira, abre `/mcp` e inicia sesión en Atlassian.
-4. En el repositorio de tu proyecto, escribe `/flow feature <descripción>`.
+4. Para usar `context7`, inicia sesión también desde `/mcp`.
+5. En el repositorio de tu proyecto, escribe `/flow feature <descripción>`.
 
 ### 4. Conecta dbhub en cada proyecto (opcional)
 

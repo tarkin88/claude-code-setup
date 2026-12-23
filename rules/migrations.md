@@ -9,7 +9,7 @@ paths:
 - Al crear o ajustar una migración, indica siempre que se debe revisar su SQL con `python manage.py sqlmigrate <app> <número>` (con el prefijo del proyecto, p. ej. `uv run`) y señala qué locks toma.
 - Nunca corras `migrate` contra una base compartida, de staging o de producción.
 
-Advierte de forma explícita, antes de escribirla, si la migración incluye una operación bloqueante o destructiva en PostgreSQL:
+Advierte de forma explícita si la migración incluye una operación bloqueante o destructiva en PostgreSQL:
 
 - **Índices** en tablas con datos: `AddIndexConcurrently` / `RemoveIndexConcurrently` con `atomic = False`, en su propia migración. `AddIndex`, `db_index=True` y `unique=True` bloquean escrituras.
 - **Columna `NOT NULL`** nueva: sin valor por defecto falla si la tabla tiene filas, y con uno volátil reescribe la tabla. Hazlo en pasos: agregar como nullable, rellenar por lotes y después restringir.

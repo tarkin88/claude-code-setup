@@ -93,7 +93,8 @@ Cuando las tareas del plan queden completas:
 
 1. Corre el lint del proyecto y los tests relevantes al cambio. Si algo falla, corrígelo antes de seguir; si no puedes, muestra la salida y detente.
 2. Muestra la tabla Criterio | Test | Error en rojo. Si un test no se vio fallar, escribe "no se vio en rojo" y el motivo; no reconstruyas el error de memoria.
-3. Invoca el skill `review` con `--base <base>`.
-4. Muestra el reporte y no apliques correcciones sin que las pida.
+3. Si el cambio agrega o modifica consultas no triviales (joins, agregados, SQL crudo, listados o filtros sobre tablas que crecen), invoca el skill `explain-query` solo con esas. Si no hay una base local donde correrlas, dilo y sigue.
+4. Invoca el skill `review` con `--base <base>`.
+5. Muestra ambos reportes y no apliques correcciones sin que las pida.
 
 No des la tarea por terminada sin este paso. No hagas commit ni push.

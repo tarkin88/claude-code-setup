@@ -15,6 +15,7 @@
 |-------|------|----------|
 | `/kickoff` | Arranque y desarrollo | Afina el plan, crea el ticket y la rama, y guía la implementación con TDD. |
 | `/review` | Desarrollo y cierre | Revisa los cambios con varios agentes en paralelo. |
+| `/explain-query` | Desarrollo | Analiza el plan de ejecución de las consultas nuevas o modificadas. |
 | `/finish` | Cierre | Corre lint, tests, docs y revisión, y marca el ticket local como resuelto. |
 | `/pr-description` | PR | Redacta la descripción del PR. |
 
@@ -50,7 +51,7 @@ Al retomar no depende de la memoria de la sesión: deduce la fase del estado de 
 - **Plan:** te hace preguntas hasta cerrarlo y define qué test comprueba cada criterio de aceptación. Después, en tareas medianas o grandes, otro agente intenta refutarlo leyendo el código.
 - **Ticket:** busca similares en Jira antes de crear uno, asignado a ti y con criterios comprobables.
 - **Rama:** sigue la convención del repo. Con worktree, enlaza los archivos privados y mueve ahí la sesión.
-- **Implementación:** un criterio a la vez, con su test en rojo antes del código. Al terminar corre lint, los tests relevantes y `/review`.
+- **Implementación:** un criterio a la vez, con su test en rojo antes del código. Al terminar corre lint, los tests relevantes, `/explain-query` si cambiaron consultas importantes, y `/review`.
 
 </details>
 

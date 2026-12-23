@@ -1,6 +1,6 @@
 ---
 name: explain-query
-description: Analyze the PostgreSQL execution plan of a Django view, a queryset or a SQL query - get the real SQL, run EXPLAIN (through the dbhub MCP if the project has it), find the bottlenecks and propose ORM or index changes. Read-only. Use when the user types /explain-query or asks for the execution plan of a query.
+description: Analyze the PostgreSQL execution plan of a Django view, a queryset or a SQL query - get the real SQL, run EXPLAIN (through the dbhub MCP if the project has it), find the bottlenecks and propose ORM or index changes. Read-only. Use when the user types /explain-query, asks for the execution plan of a query, or through /kickoff and /flow once the implementation is done.
 argument-hint: "<view | queryset | SQL | file:line>"
 ---
 
