@@ -27,11 +27,11 @@
 <text x="750.0" y="248" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">cuando apruebas título, base y descripción</text>
 <rect x="40" y="286" width="420" height="64" rx="9" fill="#fff4dc" stroke="#c27c0e" stroke-width="1.5"/>
 <text x="250.0" y="313" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">El ticket se queda atrás</text>
-<text x="250.0" y="332" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">hay que moverlo en Jira tras el merge</text>
+<text x="250.0" y="332" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">hay que moverlo en Jira y borrar el worktree a mano</text>
 <polyline points="463,318 537,318" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
 <rect x="540" y="286" width="420" height="64" rx="9" fill="#eaf2ff" stroke="#2f6fd6" stroke-width="1.5"/>
-<text x="750.0" y="313" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Actualiza el ticket</text>
-<text x="750.0" y="332" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">avisas del merge, lo confirma y pregunta el estado</text>
+<text x="750.0" y="313" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Actualiza el ticket y limpia</text>
+<text x="750.0" y="332" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">confirma el merge, pregunta el estado y borra el worktree</text>
 <rect x="40" y="370" width="420" height="64" rx="9" fill="#fff4dc" stroke="#c27c0e" stroke-width="1.5"/>
 <text x="250.0" y="397" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Se pierde el hilo</text>
 <text x="250.0" y="416" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">al cerrar la sesión o cambiar de tarea</text>

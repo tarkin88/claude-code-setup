@@ -75,7 +75,7 @@
 <rect x="760" y="476" width="200" height="80" rx="9" fill="#fff4dc" stroke="#c27c0e" stroke-width="1.5"/>
 <text x="860.0" y="503.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Merge del PR</text>
 <text x="860.0" y="522.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">a dev o main; /flow</text>
-<text x="860.0" y="540.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">actualiza el ticket</text>
+<text x="860.0" y="540.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">mueve ticket y limpia</text>
 <polyline points="860,559 860,590 140,590 140,645" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
 <rect x="40" y="648" width="200" height="80" rx="9" fill="#f1f3f5" stroke="#8a94a1" stroke-width="1.5"/>
 <text x="140.0" y="675.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">dev</text>

@@ -53,7 +53,7 @@ Está pensada para trabajar en español, sobre todo en proyectos Django con Post
 /flow feature <descripción>   # tarea nueva (también bugfix o hotfix)
 /flow PROJ-145                # arranca o retoma un ticket
 /flow                         # retoma la rama actual
-/flow merged                  # el PR ya tiene merge: actualiza el ticket
+/flow merged                  # el PR ya tiene merge: actualiza el ticket y borra el worktree
 ```
 
 El detalle de cada fase y sus diagramas están en **[docs/flow.md](docs/flow.md)**.

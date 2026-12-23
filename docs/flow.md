@@ -6,7 +6,7 @@
 /flow feature <descripción>   # tarea nueva (también bugfix o hotfix)
 /flow PROJ-145                # arranca o retoma un ticket
 /flow                         # retoma la rama actual
-/flow merged                  # el PR ya tiene merge: actualiza el ticket
+/flow merged                  # el PR ya tiene merge: actualiza el ticket y borra el worktree
 ```
 
 ## Skills que usa
@@ -23,7 +23,7 @@ Cada uno también se puede usar por separado.
 
 ## Cómo funciona
 
-![Cómo funciona /flow: cinco fases con una pregunta en cada una, y cómo deduce la fase al retomar](images/flow.svg)
+![Cómo funciona /flow: cinco fases con una pregunta en cada una, la limpieza del worktree tras el merge, y cómo deduce la fase al retomar](images/flow.svg)
 
 <details>
 <summary><b><code>/flow</code></b>: las cinco fases y cómo retoma una tarea</summary>
@@ -32,13 +32,13 @@ Cada uno también se puede usar por separado.
 2. **Desarrollo.** Implementa con TDD, corre lint y tests, y pasa `/review`. Eliges qué hallazgos corregir.
 3. **Cierre.** `/finish` completo, o `--quick` para no repetir la revisión.
 4. **PR.** Comprueba que hiciste push, redacta título y descripción, y publica con `gh` cuando los apruebas, como PR normal o borrador.
-5. **Tras el merge.** Cuando avisas, confirma el merge en GitHub y te pregunta a qué estado mover el ticket de Jira.
+5. **Tras el merge.** Cuando avisas, confirma el merge en GitHub y te pregunta a qué estado mover el ticket de Jira: `Merge Dev`, `Release` o `Finalizada`. Solo si queda en uno de ellos borra el worktree y la rama local, y se detiene si hay trabajo que se perdería.
 
 Sin Jira, el flujo es el mismo pero no crea ni mueve tickets: el plan y los criterios quedan en `.scratch/` o en la sesión.
 
 Al retomar no depende de la memoria de la sesión: deduce la fase del estado de la rama y su PR. Si una fase falla, muestra la salida y se detiene.
 
-![Por qué /flow: propone la siguiente fase, publica el PR, actualiza el ticket tras el merge y retoma donde iba](images/flow-por-que.svg)
+![Por qué /flow: propone la siguiente fase, publica el PR, actualiza el ticket y borra el worktree tras el merge, y retoma donde iba](images/flow-por-que.svg)
 
 </details>
 

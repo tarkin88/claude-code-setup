@@ -24,6 +24,13 @@ if [ ! -e "$wt/.git" ]; then
   fi
 fi
 
+# feature/a-b and feature-a/b map to the same folder.
+current=$(git -C "$wt" branch --show-current)
+if [ "$current" != "$branch" ]; then
+  echo "worktree.sh: $wt is on '${current:-detached HEAD}', not on '$branch'" >&2
+  exit 1
+fi
+
 # Shared, not copied: edits to specs/tickets/graph land in the main checkout.
 for p in CONTEXT.md dbhub.toml .scratch PRDs \
   docs/agents docs/CODEMAPS docs/architecture.md sql/patches \

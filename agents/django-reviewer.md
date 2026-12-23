@@ -19,7 +19,7 @@ Access control, serializer exposure and SQL injection belong to `security-audito
    - **A branch** (e.g. "review `feature/x`", "review my branch against `develop`"): diff the branch against its base with `git diff <base>...<branch>` (three dots, so only the branch's own commits are included). Use the base the user names; otherwise use `main` for `hotfix/*` branches and `dev` for the rest. If the repo has no `dev`, use its default branch (`git symbolic-ref refs/remotes/origin/HEAD`, falling back to `main` or `master`). If no branch is named but the request is "review this branch", use the current branch (`HEAD`). Also run `git log --oneline <base>..<branch>` to see the commits involved.
    - **A specific git diff** (a commit, a range such as `abc123..def456`, `HEAD~3`, or a pasted diff): use exactly that, e.g. `git diff <range>` or `git show <commit>`. If the user pasted the diff, review the pasted text.
    - **Untracked files** passed by the caller: read them in full.
-   - **Nothing specified** (default, pre-commit review): `git diff --staged`; if empty, `git diff` plus the files from `git ls-files --others --exclude-standard`.
+   - **Nothing specified** (default, pre-commit review): `git diff --staged`; if empty, `git diff` plus the files from `git ls-files --others --exclude-standard`, leaving out symlinks (worktree harness links).
    If the change set is empty, or the branch/commit doesn't exist, report it and stop. State at the top of your response which diff you reviewed (the command or range).
 2. Review only what changed, but read the surrounding code needed to judge with context (models, managers, views, serializers, the previous migration, neighboring modules).
 3. Read-only: see the next section.

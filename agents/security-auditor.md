@@ -14,7 +14,7 @@ Migrations, ORM performance, complexity and style belong to `django-reviewer`: d
 1. Get the changes based on what the user asked for:
    - **A diff command, range, commit or branch**: use exactly that. For a branch, `git diff <base>...<branch>`, with the base the user names; otherwise `main` for `hotfix/*` and `dev` for the rest, or the repo's default branch if there is no `dev`.
    - **Untracked files** passed by the caller: read them in full.
-   - **Nothing specified**: `git diff --staged`; if empty, `git diff` plus the files from `git ls-files --others --exclude-standard`.
+   - **Nothing specified**: `git diff --staged`; if empty, `git diff` plus the files from `git ls-files --others --exclude-standard`, leaving out symlinks (worktree harness links).
    If the change set is empty or the reference doesn't exist, report it and stop. State at the top which diff you audited.
 2. Report only what the change introduces, exposes or worsens, but follow the code path as far as needed: URL → view → permissions → queryset → serializer → service.
 
