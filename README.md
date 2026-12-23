@@ -1,0 +1,140 @@
+# claude-code-setup
+
+Mi configuración de [Claude Code](https://code.claude.com/docs), versionada para tener el mismo entorno en cualquier equipo. El repositorio se clona directamente en `~/.claude` e incluye skills, un subagente de revisión, hooks, reglas, permisos y plugins.
+
+Está pensada para trabajar en español, sobre todo en proyectos Django con PostgreSQL. Claude planea, implementa y revisa; **el commit, el push y el merge los haces tú** (los dos primeros están bloqueados en los permisos).
+
+**Contenido:** [Qué incluye](#qué-incluye) · [Flujo de trabajo](#flujo-de-trabajo-flow) · [Requisitos](#requisitos) · [Instalación](#instalación) · [Personalización](#personalización) · [Estructura](#estructura)
+
+## Qué incluye
+
+### Skills
+
+| Skill | Para qué sirve |
+|-------|----------------|
+| `/flow` | Lleva una tarea del plan al merge encadenando los cuatro siguientes. |
+| `/kickoff` | Afina el plan, crea el ticket y la rama, y guía la implementación con TDD. |
+| `/review` | Revisa los cambios con varios agentes en paralelo. |
+| `/finish` | Corre lint, tests, docs y revisión antes del PR. |
+| `/pr-description` | Redacta la descripción de un PR. |
+| `/release-description` | Redacta la descripción de un PR de release (`dev` → `main`). |
+| `plain-writing` | Evita que reportes y tickets suenen a texto generado por IA. |
+
+### Automatización y reglas
+
+| Pieza | Qué hace |
+|-------|----------|
+| Subagente `django-reviewer` | Revisa migraciones, ORM, complejidad y estilo, sin modificar archivos. |
+| Hook `scratch-status.sh` | Al iniciar sesión o tras `/clear`, lista los tickets abiertos en `.scratch/`. |
+| Hook `atlassian-project-only.py` | Limita el MCP de Atlassian a un solo proyecto de Jira. |
+| Reglas de pytest y SQL | Se aplican al trabajar con archivos `*.py` y `*.sql`. |
+| Línea de estado | Muestra contexto, modelo, esfuerzo, uso de 5 h y rama de git. |
+
+### Plugins habilitados
+
+| Plugin | Para qué se usa |
+|--------|-----------------|
+| `mattpocock-skills` | Las preguntas del plan y el TDD de `/kickoff`. |
+| `atlassian-mcp` | Crear y mover tickets de Jira (opcional). |
+| `dbhub` | Consultar bases de datos. |
+| `playwright` | Controlar un navegador. |
+| `ponytail` | Mantener los cambios de código al mínimo necesario. |
+
+## Flujo de trabajo: `/flow`
+
+![Flujo de desarrollo: arranque, desarrollo, cierre y PR, y release, con el comando que cubre cada parte](docs/images/flujo-general.svg)
+
+`/flow` cubre las fases 1 a 3, pregunta antes de pasar a la siguiente y puede retomar una tarea a medias:
+
+```text
+/flow feature <descripción>   # tarea nueva (también bugfix o hotfix)
+/flow PROJ-145                # arranca o retoma un ticket
+/flow                         # retoma la rama actual
+/flow merged                  # el PR ya tiene merge: actualiza el ticket
+```
+
+El detalle de cada fase y sus diagramas están en **[docs/flow.md](docs/flow.md)**.
+
+## Requisitos
+
+| Herramienta | Para qué |
+|-------------|----------|
+| `git` y `jq` | Línea de estado. |
+| `python3` (3.8+) | Instalador y hook de Atlassian. |
+| `gh` con sesión iniciada | Publicar y consultar PRs desde `/flow`. |
+| `uv` | `/finish` y los worktrees de `/kickoff`, en proyectos que lo usen. |
+| Node.js (`npx`) | Plugins `dbhub` y `playwright`. |
+| Cuenta de Atlassian | Solo si usas Jira. |
+
+## Instalación
+
+### 1. Descarga la configuración
+
+Si `~/.claude` aún no existe:
+
+```sh
+git clone https://github.com/tarkin88/claude-code-setup.git ~/.claude
+```
+
+Si ya existe:
+
+> [!WARNING]
+> Esto sobrescribe los archivos versionados. Respalda antes tu `settings.json` y tu `CLAUDE.md`.
+
+```sh
+cd ~/.claude
+git init && git remote add origin https://github.com/tarkin88/claude-code-setup.git
+git fetch origin && git checkout -f -t origin/main
+```
+
+### 2. Corre el instalador
+
+```sh
+~/.claude/install.py
+```
+
+Pregunta si usarás Jira, y puedes correrlo otra vez para cambiar la respuesta:
+
+- **Con Jira:** pide la clave del board (`PROJ` en `PROJ-145`) y, opcional, su ID numérico. Los guarda en `jira.json`, que no se versiona.
+- **Sin Jira:** quita el hook y desactiva el plugin de Atlassian en `settings.json`, así que ese archivo quedará con cambios locales.
+
+### 3. Abre Claude Code
+
+1. Los plugins declarados en `settings.json` se instalan al abrirlo; si falta alguno, usa `/plugin`.
+2. Inicia sesión en GitHub con `gh auth login`.
+3. Si usas Jira, abre `/mcp` e inicia sesión en Atlassian.
+4. En el repositorio de tu proyecto, escribe `/flow feature <descripción>`.
+
+## Personalización
+
+- **Instrucciones globales:** `CLAUDE.md` tiene mis preferencias de idioma, commits y comentarios. Ajústalo a las tuyas.
+- **Permisos, modelo y plugins:** están en `settings.json`.
+- **Ajustes de un solo equipo:** usa `settings.local.json`, que git ignora.
+
+## Estructura
+
+```text
+~/.claude
+├── CLAUDE.md        # instrucciones globales
+├── settings.json    # permisos, hooks, modelo y plugins
+├── install.py       # instalador interactivo (activa o desactiva Jira)
+├── statusline.sh    # línea de estado
+├── agents/          # subagentes
+├── hooks/           # scripts que corren en eventos de Claude Code
+├── rules/           # reglas por tipo de archivo
+├── skills/          # skills propios
+├── docs/            # guía de /flow y diagramas
+└── tests/           # pruebas del instalador y del hook de Atlassian
+```
+
+El `.gitignore` es una lista blanca: ignora todo salvo lo anterior. Historial, sesiones, caches, plugins descargados, memoria por proyecto, credenciales y los skills sincronizados desde claude.ai (`skills/synced/`) quedan fuera.
+
+Para correr las pruebas:
+
+```sh
+cd ~/.claude && python3 -m unittest discover tests
+```
+
+## Licencia
+
+[MIT](LICENSE)

@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 590" width="1000" height="590" role="img" aria-labelledby="t d" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">/kickoff</title>
+<desc id="d">Del encargo a la rama lista para trabajar</desc>
+<defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6675"/></marker></defs>
+<rect x=".5" y=".5" width="999" height="589" rx="14" fill="#fff" stroke="#dfe3e8"/>
+<text x="30" y="42" font-size="22" font-weight="700" fill="#1f2933" text-anchor="start">/kickoff</text>
+<text x="30" y="66" font-size="14" font-weight="400" fill="#5b6675" text-anchor="start">Del encargo a la rama lista para trabajar</text>
+<rect x="740" y="28" width="16" height="16" rx="4" fill="#eaf2ff" stroke="#2f6fd6" stroke-width="1.5"/>
+<text x="763" y="41" font-size="14" font-weight="400" fill="#1f2933" text-anchor="start">Claude</text>
+<rect x="840" y="28" width="16" height="16" rx="4" fill="#fff4dc" stroke="#c27c0e" stroke-width="1.5"/>
+<text x="863" y="41" font-size="14" font-weight="400" fill="#1f2933" text-anchor="start">Tú</text>
+<rect x="40" y="95" width="200" height="80" rx="9" fill="#fff4dc" stroke="#c27c0e" stroke-width="1.5"/>
+<text x="140.0" y="122.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Entrada</text>
+<text x="140.0" y="141.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">tipo y descripción,</text>
+<text x="140.0" y="159.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">o un ticket existente</text>
+<polyline points="243,135 277,135" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<rect x="280" y="95" width="200" height="80" rx="9" fill="#fff4dc" stroke="#c27c0e" stroke-width="1.5"/>
+<text x="380.0" y="122.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Preguntas</text>
+<text x="380.0" y="141.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">rama base (dev o main)</text>
+<text x="380.0" y="159.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">y si usas worktree</text>
+<polyline points="483,135 517,135" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<rect x="520" y="95" width="200" height="80" rx="9" fill="#fff4dc" stroke="#c27c0e" stroke-width="1.5"/>
+<text x="620.0" y="122.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Grill del plan</text>
+<text x="620.0" y="141.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">respondes hasta cerrar</text>
+<text x="620.0" y="159.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">plan y alcance</text>
+<polyline points="723,135 757,135" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<rect x="760" y="95" width="200" height="80" rx="9" fill="#eaf2ff" stroke="#2f6fd6" stroke-width="1.5"/>
+<text x="860.0" y="122.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Otro agente lo refuta</text>
+<text x="860.0" y="141.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">solo en tareas medianas</text>
+<text x="860.0" y="159.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">o grandes; lee el código</text>
+<polyline points="860,178 860,200 140,200 140,232" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<rect x="40" y="235" width="200" height="60" rx="30" fill="#ffffff" stroke="#5b6675" stroke-width="1.5"/>
+<text x="140.0" y="270.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">¿Ya hay ticket?</text>
+<polyline points="243,265 277,265" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<text x="260" y="257" font-size="13" font-weight="700" fill="#5b6675" text-anchor="middle">No</text>
+<rect x="280" y="225" width="200" height="80" rx="9" fill="#eaf2ff" stroke="#2f6fd6" stroke-width="1.5"/>
+<text x="380.0" y="252.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Buscar similares</text>
+<text x="380.0" y="271.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">en Jira, sin cerrar</text>
+<text x="380.0" y="289.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">o recientes</text>
+<polyline points="483,265 517,265" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<rect x="520" y="225" width="200" height="80" rx="9" fill="#fff4dc" stroke="#c27c0e" stroke-width="1.5"/>
+<text x="620.0" y="252.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">¿Usar uno parecido?</text>
+<text x="620.0" y="271.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">solo si aparece</text>
+<text x="620.0" y="289.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">alguno</text>
+<polyline points="723,265 757,265" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<text x="740" y="257" font-size="13" font-weight="700" fill="#5b6675" text-anchor="middle">No</text>
+<rect x="760" y="225" width="200" height="80" rx="9" fill="#eaf2ff" stroke="#2f6fd6" stroke-width="1.5"/>
+<text x="860.0" y="252.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Crear ticket</text>
+<text x="860.0" y="271.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">asignado a ti, con</text>
+<text x="860.0" y="289.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">criterios comprobables</text>
+<polyline points="140,298 140,367" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<text x="156" y="330" font-size="13" font-weight="700" fill="#5b6675" text-anchor="middle">Sí</text>
+<polyline points="620,308 620,335 140,335 140,367" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<text x="636" y="326" font-size="13" font-weight="700" fill="#5b6675" text-anchor="middle">Sí</text>
+<polyline points="860,308 860,350 140,350 140,367" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<rect x="40" y="370" width="200" height="60" rx="30" fill="#ffffff" stroke="#5b6675" stroke-width="1.5"/>
+<text x="140.0" y="405.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">¿Con worktree?</text>
+<polyline points="243,400 260,400 260,400 277,400" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<text x="260" y="392" font-size="13" font-weight="700" fill="#5b6675" text-anchor="middle">Sí</text>
+<rect x="280" y="370" width="200" height="60" rx="9" fill="#eaf2ff" stroke="#2f6fd6" stroke-width="1.5"/>
+<text x="380.0" y="396.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">worktree.sh</text>
+<text x="380.0" y="415.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">y la sesión se mueve ahí</text>
+<polyline points="140,433 140,500 277,500" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<text x="156" y="466" font-size="13" font-weight="700" fill="#5b6675" text-anchor="middle">No</text>
+<rect x="280" y="470" width="200" height="60" rx="9" fill="#eaf2ff" stroke="#2f6fd6" stroke-width="1.5"/>
+<text x="380.0" y="496.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">git checkout -b</text>
+<text x="380.0" y="515.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">en el checkout actual</text>
+<polyline points="483,400 500,400 500,450 517,450" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<polyline points="483,500 500,500 500,450 517,450" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<rect x="520" y="410" width="200" height="80" rx="9" fill="#eaf2ff" stroke="#2f6fd6" stroke-width="1.5"/>
+<text x="620.0" y="437.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Resumen</text>
+<text x="620.0" y="456.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">ticket, rama</text>
+<text x="620.0" y="474.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">y plan acordado</text>
+<polyline points="723,450 757,450" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<rect x="760" y="410" width="200" height="80" rx="9" fill="#eaf2ff" stroke="#2f6fd6" stroke-width="1.5"/>
+<text x="860.0" y="437.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">TDD y cierre</text>
+<text x="860.0" y="456.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">un test en rojo por criterio;</text>
+<text x="860.0" y="474.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">luego lint, tests y /review</text>
+<text x="30" y="568" font-size="13" font-weight="400" fill="#5b6675" text-anchor="start">No hace commit ni push.</text>
+</svg>

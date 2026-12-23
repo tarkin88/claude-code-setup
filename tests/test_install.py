@@ -1,0 +1,65 @@
+"""Corre con: python3 -m unittest discover tests"""
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+HOOK = "hooks/atlassian-project-only.py"
+
+
+class InstallTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        (self.root / "hooks").mkdir()
+        for name in ("install.py", "settings.json", HOOK):
+            shutil.copy(REPO / name, self.root / name)
+
+    def install(self, answers):
+        return subprocess.run([sys.executable, self.root / "install.py"], input=answers, text=True, capture_output=True)
+
+    def settings(self):
+        return (self.root / "settings.json").read_text(encoding="utf-8")
+
+    def hook(self, tool, tool_input):
+        event = {"tool_name": f"mcp__plugin_atlassian_atlassian__{tool}", "tool_input": tool_input}
+        run = subprocess.run(
+            [sys.executable, self.root / HOOK], input=json.dumps(event), text=True, capture_output=True, check=True
+        )
+        return json.loads(run.stdout)["hookSpecificOutput"] if run.stdout else None
+
+    def test_board_scopes_hook(self):
+        self.assertEqual(self.install("quizá\ns\nmi board\nabc\n77\n").returncode, 0)
+        self.assertIsNone(self.hook("getJiraIssue", {"issueIdOrKey": "ABC-1"}))
+        self.assertIsNone(self.hook("executeRead", {"inputs": {"boardId": 77}}))
+        self.assertEqual(self.hook("getJiraIssue", {"issueIdOrKey": "PROJ-1"})["permissionDecision"], "deny")
+        jql = self.hook("searchJiraIssuesUsingJql", {"jql": "status = Done ORDER BY created"})["updatedInput"]["jql"]
+        self.assertEqual(jql, 'project = "ABC" AND (status = Done) ORDER BY created')
+
+    def test_without_jira_and_back(self):
+        self.install("s\nABC\n\n")
+        with_jira = self.settings()
+        self.assertEqual(self.install("n\n").returncode, 0)
+        self.assertNotIn(HOOK, self.settings())
+        self.assertIs(json.loads(self.settings())["enabledPlugins"]["atlassian-mcp@anthropic-plugin-directory"], False)
+        self.assertFalse((self.root / "jira.json").exists())
+        self.install("s\nABC\n\n")
+        self.assertEqual(self.settings(), with_jira)
+
+    def test_cancel_changes_nothing(self):
+        before = self.settings()
+        self.assertNotEqual(self.install("s\n").returncode, 0)
+        self.assertEqual(self.settings(), before)
+        self.assertFalse((self.root / "jira.json").exists())
+
+    def test_hook_denies_without_config(self):
+        self.assertEqual(self.hook("getJiraIssue", {"issueIdOrKey": "PROJ-1"})["permissionDecision"], "deny")
+
+
+if __name__ == "__main__":
+    unittest.main()

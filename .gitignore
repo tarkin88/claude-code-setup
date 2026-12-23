@@ -1,0 +1,30 @@
+# Lista blanca: se ignora todo y solo se versiona configuración portable.
+/*
+
+!/.gitignore
+!/README.md
+!/LICENSE
+!/install.py
+!/tests/
+!/settings.json
+!/statusline.sh
+!/hooks/
+!/CLAUDE.md
+!/agents/
+!/rules/
+!/skills/
+!/docs/
+
+# Skills sincronizadas desde claude.ai (se descargan solas) y respaldos
+/skills/synced/
+# Papelera de skills borrados
+/skills/.trash/
+# Skills instaladas por herramientas externas (se regeneran al actualizar)
+*.bak
+__pycache__/
+
+# Nunca versionar overrides locales ni secretos
+settings.local.json
+.env*
+*.pem
+*.key

@@ -1,0 +1,129 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git branch:*)",
+      "Bash(git blame:*)",
+      "Bash(git merge-base:*)",
+      "Bash(git rev-parse:*)",
+      "Bash(uv run pytest:*)",
+      "Bash(uv run ruff:*)"
+    ],
+    "deny": [
+      "Bash(git commit:*)",
+      "Bash(git push:*)"
+    ],
+    "defaultMode": "auto"
+  },
+  "model": "opus",
+  "skillOverrides": {
+    "atlassian:assess-release": "off",
+    "atlassian:atlassian-design": "off",
+    "atlassian:atlassian-mcp-code-search": "off",
+    "atlassian:before-you-start": "off",
+    "atlassian:capture-tasks-from-meeting-notes": "off",
+    "atlassian:catch-up": "off",
+    "atlassian:decision-trace": "off",
+    "atlassian:dependency-map": "off",
+    "atlassian:generate-status-report": "off",
+    "atlassian:how-it-works": "off",
+    "atlassian:jira-sprint-dashboard": "off",
+    "atlassian:search-company-knowledge": "off",
+    "atlassian:spec-to-backlog": "off",
+    "atlassian:teamwork-graph-context": "off",
+    "atlassian:triage-issue": "off",
+    "mattpocock-skills:prototype": "off",
+    "mattpocock-skills:research": "off",
+    "mattpocock-skills:domain-modeling": "off",
+    "mattpocock-skills:codebase-design": "off",
+    "mattpocock-skills:code-review": "off",
+    "mattpocock-skills:wizard": "off",
+    "mattpocock-skills:writing-for-agents": "off",
+    "ponytail:ponytail-audit": "off",
+    "ponytail:ponytail-debt": "off",
+    "ponytail:ponytail-gain": "off",
+    "ponytail:ponytail-help": "off",
+    "ponytail:ponytail-review": "off",
+    "dbhub:explore": "off",
+    "dbhub:setup": "off"
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/scratch-status.sh"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "mcp__plugin_atlassian_atlassian__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/atlassian-project-only.py"
+          }
+        ]
+      }
+    ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "~/.claude/statusline.sh"
+  },
+  "enabledPlugins": {
+    "dbhub@dbhub": true,
+    "github@claude-plugins-official": false,
+    "mattpocock-skills@claude-plugins-official": true,
+    "ponytail@ponytail": true,
+    "atlassian-mcp@anthropic-plugin-directory": true,
+    "playwright@claude-plugins-official": true,
+    "frontend-design@claude-plugins-official": false,
+    "ui-ux-pro-max@ui-ux-pro-max-skill": false,
+    "taste-skill@taste-skill": false
+  },
+  "extraKnownMarketplaces": {
+    "dbhub": {
+      "source": {
+        "source": "github",
+        "repo": "bytebase/dbhub"
+      }
+    },
+    "ponytail": {
+      "source": {
+        "source": "github",
+        "repo": "DietrichGebert/ponytail"
+      }
+    },
+    "ui-ux-pro-max-skill": {
+      "source": {
+        "source": "github",
+        "repo": "nextlevelbuilder/ui-ux-pro-max-skill"
+      }
+    },
+    "taste-skill": {
+      "source": {
+        "source": "github",
+        "repo": "Leonxlnx/taste-skill"
+      }
+    }
+  },
+  "pluginConfigs": {
+    "ponytail@ponytail": {
+      "options": {
+        "ledger": true,
+        "sendNames": false
+      }
+    }
+  },
+  "tui": "fullscreen",
+  "theme": "light",
+  "agentPushNotifEnabled": true
+}

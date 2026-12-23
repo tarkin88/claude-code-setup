@@ -1,0 +1,71 @@
+---
+name: flow
+description: Drive a task end to end - kickoff, implementation, finish, PR and, once the user says it was merged, the Jira ticket status (if Jira is configured) - asking interactively before each phase. Also resumes a task halfway. Use when the user types /flow, asks for the whole flow of a task, or says that the PR of a task was merged ("ya se hizo merge").
+argument-hint: "[feature|bugfix|hotfix] <descripción> | <TICKET> | merged  (vacío: retoma la rama actual)"
+---
+
+# /flow
+
+Lleva una tarea desde el arranque hasta el ticket actualizado tras el merge. Cada fase la hace su skill; aquí solo se decide qué sigue. Responde en español.
+
+## Reglas
+
+- **Entre fases, pregunta siempre con AskUserQuestion**, en una sola llamada con todo lo que haga falta decidir. La opción recomendada va primera con "(Recommended)" y cada opción dice qué va a pasar. Incluye una opción para pausar.
+- Las preguntas que los otros skills hacen en texto ("¿corrijo 1, 3?") hazlas también con AskUserQuestion.
+- No repitas una pregunta ya respondida ni preguntes lo que git, `gh` o Jira ya responden.
+- Nunca hagas commit, push ni merge, ni sugieras comandos o mensajes de commit: son del usuario.
+- Si una fase falla, muestra la salida y no pases a la siguiente.
+- Si no existe `~/.claude/jira.json`, este equipo no usa Jira: no llames al MCP de Atlassian ni ofrezcas crear, leer o mover tickets de Jira.
+- Al pausar, di en una línea en qué fase quedó y que `/flow` la retoma.
+
+## 0. Dónde estamos
+
+- `$ARGUMENTS` trae una descripción → fase 1.
+- Trae un ticket → busca su rama (`git branch -a`) y su PR. Si no hay ninguno, fase 1; si los hay, retoma con esa rama.
+- El usuario dice que ya hubo merge → fase 5.
+- Vacío → retoma la rama actual. Si es `dev`, `main` o la rama por defecto, no apliques la tabla (su PR sería el de un release): pregunta qué tarea arrancar o retomar.
+
+Para retomar, no te fíes de la memoria de la sesión; mira el estado real, desde el worktree de la rama si tiene uno (`git worktree list`; los `prunable` ya no sirven): `git status --short`, commits contra la base, si la rama está en `origin` y `gh pr view <rama> --json number,url,state,mergedAt,baseRefName,headRefOid`.
+
+| Estado | Fase |
+|---|---|
+| PR `MERGED` y `headRefOid` igual al HEAD de la rama | 5 |
+| PR `MERGED`, pero la rama tiene commits posteriores o cambios sin commitear | es trabajo nuevo: trátala como "sin PR" |
+| PR `OPEN` | 4, en espera |
+| PR `CLOSED` sin merge | dilo y pregunta qué hacer |
+| Sin PR, con cambios o commits | pregunta: seguir implementando (2), cierre (3) o PR (4) |
+| Sin PR ni cambios | 2 si el plan está en `.scratch/`, en el ticket o en la sesión; si no, 1 |
+
+La rama base es la que se eligió en el kickoff o la del PR; si no se sabe, `main` para `hotfix/*` y `dev` en otro caso (o la rama por defecto si no hay `dev`).
+
+## 1. Arranque
+
+Invoca el skill `kickoff` con `$ARGUMENTS` y sigue sus pasos 1 a 5. Luego pregunta: implementar ahora / ajustar el plan / pausar.
+
+## 2. Implementación
+
+Sigue los pasos 6 y 7 de `kickoff` (TDD, lint, tests y `review`); si se está retomando, lee `~/.claude/skills/kickoff/SKILL.md`. Con el reporte a la vista, pregunta qué corregir: todos los confirmados / elegir cuáles / ninguno. Aplica solo lo elegido y corre los tests de los archivos tocados.
+
+## 3. Cierre
+
+Pregunta: `/finish` completo / `/finish --quick` (sin otra revisión) / seguir implementando / pausar. Recomienda `--quick` si `review` ya corrió y desde entonces no hubo cambios o solo correcciones menores; si no, el completo.
+
+Invoca el skill `finish` con lo elegido, usando la rama base de la tarea para calcular el alcance.
+
+## 4. PR
+
+1. Pide el commit y el push al usuario y pregunta: ya hice push / pausar. Compruébalo: `git fetch origin <rama>`, HEAD igual a `origin/<rama>` y sin cambios pendientes en `git status --short`. Si no cuadra, di qué falta y vuelve a preguntar; si solo quedan cambios sin commitear, pregunta si se dejan fuera del PR a propósito.
+2. Si la rama ya tiene un PR abierto, muestra su link y pasa al punto 5.
+3. Invoca el skill `pr-description` con la rama base. Propón un título con la convención de los PR recientes (`gh pr list --state all --limit 5`), con la clave del ticket si la hay.
+4. Muestra título, base y descripción, y pregunta: publicar / publicar como borrador / cambiar algo / pausar. Solo con el visto bueno: guarda la descripción (sin la valla de código) en un archivo temporal y corre `gh pr create --base <base> --head <rama> --title <título> --body-file <archivo>`, más `--draft` si es borrador.
+5. Muestra el link y termina el turno: "Avísame cuando se haga merge y actualizo el ticket" (sin Jira: "…y cierro la tarea"). No vigiles el PR ni programes revisiones.
+
+## 5. Después del merge
+
+1. Localiza el PR: el que indique el usuario (número, link o ticket), el de la sesión o el de la rama actual, salvo que sea `dev`, `main` o la rama por defecto. Si no hay ninguno claro, ofrece los últimos PR propios con merge (`gh pr list --author @me --state merged --limit 5`).
+2. Comprueba con `gh pr view` que `state` es `MERGED`. Si no lo es, dilo y no toques el ticket. Sin Jira, salta al punto 6.
+3. Ticket ligado: la clave en el nombre de la rama, el título o la descripción del PR, siempre en mayúsculas (`proj-145` → `PROJ-145`; en minúsculas el hook de Atlassian la bloquea). Si no hay ninguno, dilo y salta al punto 6.
+4. Lee el estado actual con `getJiraIssue` y las transiciones disponibles con `listJiraIssueTransitions` (se localiza con `discover` y se corre con `executeRead`). Pregunta a qué estado moverlo, con los nombres reales de Jira y una opción para no moverlo. Un merge a `dev` todavía no está en producción: recomienda el estado que signifique eso y deja los de liberación para un merge a `main` (en PROJ: `Merge Dev` y `Release`). Si hay más de 3 destinos, ofrece los 3 más probables y nombra el resto en la pregunta. Si ya está en el estado que toca, dilo y no preguntes.
+5. Muévelo con `transitionJiraIssue` y confirma el estado en que quedó. Si la transición exige campos, pregúntalos.
+6. Si la tarea tiene spec o tickets en `.scratch/` aún abiertos, pregunta si se marcan `Status: resolved`.
+7. Resume: PR, base, ticket (clave, link y estado anterior → nuevo).

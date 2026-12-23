@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 496" width="1000" height="496" role="img" aria-labelledby="t d" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">Por qué /flow</title>
+<desc id="d">Une los comandos que ya existían, para no llevar la cuenta a mano</desc>
+<defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6675"/></marker></defs>
+<rect x=".5" y=".5" width="999" height="495" rx="14" fill="#fff" stroke="#dfe3e8"/>
+<text x="30" y="42" font-size="22" font-weight="700" fill="#1f2933" text-anchor="start">Por qué /flow</text>
+<text x="30" y="66" font-size="14" font-weight="400" fill="#5b6675" text-anchor="start">Une los comandos que ya existían, para no llevar la cuenta a mano</text>
+<rect x="740" y="28" width="16" height="16" rx="4" fill="#eaf2ff" stroke="#2f6fd6" stroke-width="1.5"/>
+<text x="763" y="41" font-size="14" font-weight="400" fill="#1f2933" text-anchor="start">Claude</text>
+<rect x="840" y="28" width="16" height="16" rx="4" fill="#fff4dc" stroke="#c27c0e" stroke-width="1.5"/>
+<text x="863" y="41" font-size="14" font-weight="400" fill="#1f2933" text-anchor="start">Tú</text>
+<text x="250" y="104" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Sin /flow</text>
+<text x="750" y="104" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Con /flow</text>
+<rect x="40" y="118" width="420" height="64" rx="9" fill="#fff4dc" stroke="#c27c0e" stroke-width="1.5"/>
+<text x="250.0" y="145" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Recordar qué sigue</text>
+<text x="250.0" y="164" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">eliges y escribes cada comando</text>
+<polyline points="463,150 537,150" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<rect x="540" y="118" width="420" height="64" rx="9" fill="#eaf2ff" stroke="#2f6fd6" stroke-width="1.5"/>
+<text x="750.0" y="145" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Propone la siguiente fase</text>
+<text x="750.0" y="164" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">y te pregunta con opciones antes de avanzar</text>
+<rect x="40" y="202" width="420" height="64" rx="9" fill="#fff4dc" stroke="#c27c0e" stroke-width="1.5"/>
+<text x="250.0" y="229" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Publicar el PR a mano</text>
+<text x="250.0" y="248" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">copias la descripción a GitHub</text>
+<polyline points="463,234 537,234" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<rect x="540" y="202" width="420" height="64" rx="9" fill="#eaf2ff" stroke="#2f6fd6" stroke-width="1.5"/>
+<text x="750.0" y="229" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Publica el PR</text>
+<text x="750.0" y="248" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">cuando apruebas título, base y descripción</text>
+<rect x="40" y="286" width="420" height="64" rx="9" fill="#fff4dc" stroke="#c27c0e" stroke-width="1.5"/>
+<text x="250.0" y="313" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">El ticket se queda atrás</text>
+<text x="250.0" y="332" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">hay que moverlo en Jira tras el merge</text>
+<polyline points="463,318 537,318" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<rect x="540" y="286" width="420" height="64" rx="9" fill="#eaf2ff" stroke="#2f6fd6" stroke-width="1.5"/>
+<text x="750.0" y="313" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Actualiza el ticket</text>
+<text x="750.0" y="332" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">avisas del merge, lo confirma y pregunta el estado</text>
+<rect x="40" y="370" width="420" height="64" rx="9" fill="#fff4dc" stroke="#c27c0e" stroke-width="1.5"/>
+<text x="250.0" y="397" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Se pierde el hilo</text>
+<text x="250.0" y="416" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">al cerrar la sesión o cambiar de tarea</text>
+<polyline points="463,402 537,402" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<rect x="540" y="370" width="420" height="64" rx="9" fill="#eaf2ff" stroke="#2f6fd6" stroke-width="1.5"/>
+<text x="750.0" y="397" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Retoma donde iba</text>
+<text x="750.0" y="416" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">deduce la fase de la rama y del PR</text>
+<text x="30" y="474" font-size="13" font-weight="400" fill="#5b6675" text-anchor="start">No cambia: el commit, el push y el merge los haces tú, y cada skill se puede usar por separado.</text>
+</svg>

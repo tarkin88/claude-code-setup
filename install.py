@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Instalador interactivo: configura si este equipo usa Jira y con qué board."""
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+SETTINGS = ROOT / "settings.json"
+JIRA_CONFIG = ROOT / "jira.json"
+PLUGIN = "atlassian-mcp@anthropic-plugin-directory"
+JIRA_HOOK = {
+    "matcher": "mcp__plugin_atlassian_atlassian__.*",
+    "hooks": [{"type": "command", "command": "~/.claude/hooks/atlassian-project-only.py"}],
+}
+
+
+def ask(prompt, pattern, error):
+    while True:
+        answer = input(prompt).strip().upper()
+        if re.fullmatch(pattern, answer):
+            return answer
+        print(error)
+
+
+def configure(settings, use_jira):
+    hooks = settings.setdefault("hooks", {})
+    entries = [e for e in hooks.pop("PreToolUse", []) if e != JIRA_HOOK]
+    if use_jira:
+        entries.append(JIRA_HOOK)
+    if entries:
+        hooks["PreToolUse"] = entries
+    settings.setdefault("enabledPlugins", {})[PLUGIN] = use_jira
+
+
+def main():
+    settings = json.loads(SETTINGS.read_text(encoding="utf-8"))
+    use_jira = ask("¿Usarás Jira? [s/n]: ", r"S|SI|SÍ|Y|YES|N|NO", "Responde s o n.")[0] != "N"
+    if use_jira:
+        project = ask(
+            "Board de Jira (la clave que antecede al número del ticket, p. ej. PROJ en PROJ-145): ",
+            r"[A-Z][A-Z0-9_]+",
+            "Escribe solo la clave: letras, números o _, empezando con letra.",
+        )
+        board = ask("ID numérico del board (opcional, Enter para omitir): ", r"[0-9]*", "Debe ser un número.")
+
+    configure(settings, use_jira)
+    SETTINGS.write_text(json.dumps(settings, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if use_jira:
+        config = {"project": project, **({"board": board} if board else {})}
+        JIRA_CONFIG.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        print(f"Listo: Jira activado para {project}. Reinicia Claude Code e inicia sesión en Atlassian con /mcp.")
+    else:
+        JIRA_CONFIG.unlink(missing_ok=True)
+        print("Listo: sin Jira. El hook y el plugin de Atlassian quedan desactivados. Reinicia Claude Code.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (EOFError, KeyboardInterrupt):
+        raise SystemExit("\nCancelado: no se cambió nada.")
