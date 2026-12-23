@@ -79,7 +79,7 @@ git clone https://github.com/tarkin88/claude-code-setup.git ~/.claude
 Si ya existe:
 
 > [!WARNING]
-> Esto sobrescribe los archivos versionados. Respalda antes tu `settings.json` y tu `CLAUDE.md`.
+> Esto sobrescribe los archivos versionados, como `CLAUDE.md`: respáldalos antes. Tu `settings.json` no se toca, salvo que tu `~/.claude` ya sea un repositorio que lo versiona; en ese caso, respáldalo también.
 
 ```sh
 cd ~/.claude
@@ -93,10 +93,12 @@ git fetch origin && git checkout -f -t origin/main
 ~/.claude/install.py
 ```
 
-Pregunta si usarás Jira, y puedes correrlo otra vez para cambiar la respuesta:
+Si no existe `settings.json`, lo crea a partir de `settings.example.json`. Si ya tienes uno, lo conserva y solo ajusta lo de Jira: copia a mano lo que quieras del ejemplo (permisos, hooks, línea de estado y plugins).
+
+Después pregunta si usarás Jira, y puedes correrlo otra vez para cambiar la respuesta:
 
 - **Con Jira:** pide la clave del board (`PROJ` en `PROJ-145`) y, opcional, su ID numérico. Los guarda en `jira.json`, que no se versiona.
-- **Sin Jira:** quita el hook y desactiva el plugin de Atlassian en `settings.json`, así que ese archivo quedará con cambios locales.
+- **Sin Jira:** quita el hook y desactiva el plugin de Atlassian en `settings.json`.
 
 ### 3. Abre Claude Code
 
@@ -108,16 +110,16 @@ Pregunta si usarás Jira, y puedes correrlo otra vez para cambiar la respuesta:
 ## Personalización
 
 - **Instrucciones globales:** `CLAUDE.md` tiene mis preferencias de idioma, commits y comentarios. Ajústalo a las tuyas.
-- **Permisos, modelo y plugins:** están en `settings.json`.
-- **Ajustes de un solo equipo:** usa `settings.local.json`, que git ignora.
+- **Permisos, modelo y plugins:** están en `settings.json`, que es de cada equipo y git ignora. Ahí van también los datos privados, como el contexto de `autoMode`.
+- **Cambios para compartir:** pásalos a mano a `settings.example.json`, sin datos privados.
 
 ## Estructura
 
 ```text
 ~/.claude
 ├── CLAUDE.md        # instrucciones globales
-├── settings.json    # permisos, hooks, modelo y plugins
-├── install.py       # instalador interactivo (activa o desactiva Jira)
+├── settings.example.json  # plantilla de permisos, hooks, modelo y plugins
+├── install.py       # crea settings.json y activa o desactiva Jira
 ├── statusline.sh    # línea de estado
 ├── agents/          # subagentes
 ├── hooks/           # scripts que corren en eventos de Claude Code

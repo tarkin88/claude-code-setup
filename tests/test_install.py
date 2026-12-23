@@ -17,7 +17,7 @@ class InstallTest(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         (self.root / "hooks").mkdir()
-        for name in ("install.py", "settings.json", HOOK):
+        for name in ("install.py", "settings.example.json", HOOK):
             shutil.copy(REPO / name, self.root / name)
 
     def install(self, answers):
@@ -52,10 +52,19 @@ class InstallTest(unittest.TestCase):
         self.assertEqual(self.settings(), with_jira)
 
     def test_cancel_changes_nothing(self):
-        before = self.settings()
         self.assertNotEqual(self.install("s\n").returncode, 0)
-        self.assertEqual(self.settings(), before)
+        self.assertFalse((self.root / "settings.json").exists())
         self.assertFalse((self.root / "jira.json").exists())
+
+    def test_keeps_existing_settings(self):
+        own = {"model": "haiku", "autoMode": {"environment": ["privado"]}}
+        (self.root / "settings.json").write_text(json.dumps(own), encoding="utf-8")
+        example = (self.root / "settings.example.json").read_bytes()
+        self.assertEqual(self.install("n\n").returncode, 0)
+        result = json.loads(self.settings())
+        self.assertEqual({k: result[k] for k in own}, own)
+        self.assertNotIn("permissions", result)
+        self.assertEqual((self.root / "settings.example.json").read_bytes(), example)
 
     def test_hook_denies_without_config(self):
         self.assertEqual(self.hook("getJiraIssue", {"issueIdOrKey": "PROJ-1"})["permissionDecision"], "deny")

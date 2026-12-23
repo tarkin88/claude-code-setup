@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Instalador interactivo: configura si este equipo usa Jira y con qué board."""
+"""Instalador interactivo: crea settings.json si falta y configura si este equipo usa Jira y con qué board."""
 import json
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 SETTINGS = ROOT / "settings.json"
+EXAMPLE = ROOT / "settings.example.json"
 JIRA_CONFIG = ROOT / "jira.json"
 PLUGIN = "atlassian-mcp@anthropic-plugin-directory"
 JIRA_HOOK = {
@@ -33,7 +34,8 @@ def configure(settings, use_jira):
 
 
 def main():
-    settings = json.loads(SETTINGS.read_text(encoding="utf-8"))
+    source = SETTINGS if SETTINGS.exists() else EXAMPLE
+    settings = json.loads(source.read_text(encoding="utf-8"))
     use_jira = ask("¿Usarás Jira? [s/n]: ", r"S|SI|SÍ|Y|YES|N|NO", "Responde s o n.")[0] != "N"
     if use_jira:
         project = ask(

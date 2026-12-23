@@ -6,7 +6,7 @@
 !/LICENSE
 !/install.py
 !/tests/
-!/settings.json
+!/settings.example.json
 !/statusline.sh
 !/hooks/
 !/CLAUDE.md
@@ -23,7 +23,8 @@
 *.bak
 __pycache__/
 
-# Nunca versionar overrides locales ni secretos
+# Nunca versionar la configuración real, overrides locales ni secretos
+/settings.json
 settings.local.json
 .env*
 *.pem
