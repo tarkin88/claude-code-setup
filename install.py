@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Instalador interactivo: crea settings.json si falta y configura si este equipo usa Jira y con qué board."""
+"""Instalador interactivo: crea settings.json si falta y configura Jira (con qué board) y la línea de estado."""
 import json
 import re
 from pathlib import Path
@@ -13,6 +13,7 @@ JIRA_HOOK = {
     "matcher": "mcp__plugin_atlassian_atlassian__.*",
     "hooks": [{"type": "command", "command": "~/.claude/hooks/atlassian-project-only.py"}],
 }
+STATUSLINE = {"type": "command", "command": "~/.claude/statusline.sh"}
 DBHUB_REMINDER = """
 Para usar dbhub, en la raíz de cada proyecto:
   1. Crea dbhub.toml con tus conexiones (https://dbhub.ai/config/toml) y agrégalo a .gitignore si lleva credenciales.
@@ -38,6 +39,20 @@ def configure(settings, use_jira):
     settings.setdefault("enabledPlugins", {})[PLUGIN] = use_jira
 
 
+def configure_statusline(settings):
+    current = settings.get("statusLine")
+    ours = bool(current) and current.get("command") == STATUSLINE["command"]
+    # Enter nunca debe borrar una línea de estado ajena.
+    other = bool(current) and not ours
+    prompt = "Ya tienes otra línea de estado. ¿Reemplazarla? [s/N]: " if other else "¿Usar la línea de estado? [S/n]: "
+    answer = ask(prompt, r"|S|SI|SÍ|Y|YES|N|NO", "Responde s o n, o Enter para la opción en mayúscula.")
+    use = answer[0] != "N" if answer else not other
+    if use and not ours:
+        settings["statusLine"] = STATUSLINE
+    elif not use and ours:
+        del settings["statusLine"]
+
+
 def main():
     source = SETTINGS if SETTINGS.exists() else EXAMPLE
     settings = json.loads(source.read_text(encoding="utf-8"))
@@ -50,6 +65,7 @@ def main():
         )
         board = ask("ID numérico del board (opcional, Enter para omitir): ", r"[0-9]*", "Debe ser un número.")
 
+    configure_statusline(settings)
     configure(settings, use_jira)
     SETTINGS.write_text(json.dumps(settings, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     if use_jira:

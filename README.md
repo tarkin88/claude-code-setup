@@ -31,7 +31,7 @@ Está pensada para trabajar en español, sobre todo en proyectos Django con Post
 | Hook `atlassian-project-only.py` | Limita el MCP de Atlassian a un solo proyecto de Jira. |
 | Hook `ruff-format.sh` | Corrige y formatea cada `.py` que edita Claude, si el proyecto configura ruff. |
 | Reglas de pytest, SQL y migraciones | Se aplican al trabajar con archivos `*.py`, `*.sql` y `**/migrations/*.py`. |
-| Línea de estado | Muestra contexto, modelo, esfuerzo, uso de 5 h y rama de git. |
+| [Línea de estado](#línea-de-estado) | Muestra directorio, rama de git, modelo, esfuerzo, contexto, uso de 5 h y duración (opcional). |
 
 ### Plugins habilitados
 
@@ -62,7 +62,7 @@ El detalle de cada fase y sus diagramas están en **[docs/flow.md](docs/flow.md)
 
 | Herramienta | Para qué |
 |-------------|----------|
-| `git` y `jq` | Línea de estado y hook de ruff (`jq`). |
+| `git` y `jq` | Línea de estado (opcional) y hook de ruff (`jq`). |
 | `python3` (3.8+) | Instalador y hook de Atlassian. |
 | `gh` con sesión iniciada | Publicar y consultar PRs desde `/flow`. |
 | `uv` | `/finish` y los worktrees de `/kickoff`, en proyectos que lo usen. |
@@ -97,12 +97,14 @@ git fetch origin && git checkout -f -t origin/main
 ~/.claude/install.py
 ```
 
-Si no existe `settings.json`, lo crea a partir de `settings.example.json`. Si ya tienes uno, lo conserva y solo ajusta lo de Jira: copia a mano lo que quieras del ejemplo (permisos, hooks, línea de estado y plugins).
+Si no existe `settings.json`, lo crea a partir de `settings.example.json`. Si ya tienes uno, lo conserva y solo ajusta Jira y la línea de estado: copia a mano lo que quieras del ejemplo (permisos, hooks y plugins).
 
-Después pregunta si usarás Jira, y puedes correrlo otra vez para cambiar la respuesta:
+Después hace dos preguntas, y puedes correrlo otra vez para cambiar las respuestas. La primera es si usarás Jira:
 
 - **Con Jira:** pide la clave del board (`PROJ` en `PROJ-145`) y, opcional, su ID numérico. Los guarda en `jira.json`, que no se versiona.
 - **Sin Jira:** quita el hook y desactiva el plugin de Atlassian en `settings.json`.
+
+La segunda es si quieres la [línea de estado](#línea-de-estado). Viene activada: Enter la acepta y `n` la omite. Si ya usas otra, Enter conserva la tuya.
 
 ### 3. Abre Claude Code
 
@@ -135,14 +137,14 @@ Después pregunta si usarás Jira, y puedes correrlo otra vez para cambiar la re
 ~/.claude
 ├── CLAUDE.md        # instrucciones globales
 ├── settings.example.json  # plantilla de permisos, hooks, modelo y plugins
-├── install.py       # crea settings.json y activa o desactiva Jira
+├── install.py       # crea settings.json y configura Jira y la línea de estado
 ├── statusline.sh    # línea de estado
 ├── agents/          # subagentes
 ├── hooks/           # scripts que corren en eventos de Claude Code
 ├── rules/           # reglas por tipo de archivo
 ├── skills/          # skills propios
 ├── docs/            # guía de /flow y diagramas
-└── tests/           # pruebas del instalador y de los hooks
+└── tests/           # pruebas del instalador, los hooks y la línea de estado
 ```
 
 El `.gitignore` es una lista blanca: ignora todo salvo lo anterior. Historial, sesiones, caches, plugins descargados, memoria por proyecto, credenciales y los skills sincronizados desde claude.ai (`skills/synced/`) quedan fuera.
@@ -152,6 +154,16 @@ Para correr las pruebas:
 ```sh
 cd ~/.claude && python3 -m unittest discover tests
 ```
+
+## Línea de estado
+
+![Línea de estado: directorio, rama, modelo, esfuerzo, contexto, uso de 5 h y duración](docs/images/statusline.png)
+
+- Junto a la rama, `*` indica cambios sin commitear y `(W)` que estás en un worktree.
+- Las barras de contexto y de uso de 5 h pasan a amarillo desde 70% y a rojo desde 90%.
+- Los colores salen del tema de tu terminal, así que pueden variar respecto a la imagen.
+
+Para quitarla o volver a ponerla, corre `~/.claude/install.py`.
 
 ## Licencia
 

@@ -34,7 +34,7 @@ class InstallTest(unittest.TestCase):
         return json.loads(run.stdout)["hookSpecificOutput"] if run.stdout else None
 
     def test_board_scopes_hook(self):
-        self.assertEqual(self.install("quizá\ns\nmi board\nabc\n77\n").returncode, 0)
+        self.assertEqual(self.install("quizá\ns\nmi board\nabc\n77\n\n").returncode, 0)
         self.assertIsNone(self.hook("getJiraIssue", {"issueIdOrKey": "ABC-1"}))
         self.assertIsNone(self.hook("executeRead", {"inputs": {"boardId": 77}}))
         self.assertEqual(self.hook("getJiraIssue", {"issueIdOrKey": "PROJ-1"})["permissionDecision"], "deny")
@@ -42,15 +42,15 @@ class InstallTest(unittest.TestCase):
         self.assertEqual(jql, 'project = "ABC" AND (status = Done) ORDER BY created')
 
     def test_without_jira_and_back(self):
-        self.install("s\nABC\n\n")
+        self.install("s\nABC\n\n\n")
         with_jira = self.settings()
-        without_jira = self.install("n\n")
+        without_jira = self.install("n\n\n")
         self.assertEqual(without_jira.returncode, 0)
         self.assertIn("dbhub.toml", without_jira.stdout)
         self.assertNotIn(HOOK, self.settings())
         self.assertIs(json.loads(self.settings())["enabledPlugins"]["atlassian-mcp@anthropic-plugin-directory"], False)
         self.assertFalse((self.root / "jira.json").exists())
-        self.install("s\nABC\n\n")
+        self.install("s\nABC\n\n\n")
         self.assertEqual(self.settings(), with_jira)
 
     def test_cancel_changes_nothing(self):
@@ -62,11 +62,26 @@ class InstallTest(unittest.TestCase):
         own = {"model": "haiku", "autoMode": {"environment": ["privado"]}}
         (self.root / "settings.json").write_text(json.dumps(own), encoding="utf-8")
         example = (self.root / "settings.example.json").read_bytes()
-        self.assertEqual(self.install("n\n").returncode, 0)
+        self.assertEqual(self.install("n\n\n").returncode, 0)
         result = json.loads(self.settings())
         self.assertEqual({k: result[k] for k in own}, own)
         self.assertNotIn("permissions", result)
         self.assertEqual((self.root / "settings.example.json").read_bytes(), example)
+
+    def test_statusline_is_optional_and_on_by_default(self):
+        ours = {"type": "command", "command": "~/.claude/statusline.sh"}
+        for answer, expected in [("", ours), ("n", None), ("s", ours)]:
+            with self.subTest(answer=answer):
+                self.assertEqual(self.install(f"n\n{answer}\n").returncode, 0)
+                self.assertEqual(json.loads(self.settings()).get("statusLine"), expected)
+
+    def test_other_statusline_is_replaced_only_on_yes(self):
+        other = {"type": "command", "command": "mine.sh"}
+        (self.root / "settings.json").write_text(json.dumps({"statusLine": other}), encoding="utf-8")
+        for answer, expected in [("", "mine.sh"), ("n", "mine.sh"), ("s", "~/.claude/statusline.sh")]:
+            with self.subTest(answer=answer):
+                self.assertEqual(self.install(f"n\n{answer}\n").returncode, 0)
+                self.assertEqual(json.loads(self.settings())["statusLine"]["command"], expected)
 
     def test_hook_denies_without_config(self):
         self.assertEqual(self.hook("getJiraIssue", {"issueIdOrKey": "PROJ-1"})["permissionDecision"], "deny")
