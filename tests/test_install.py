@@ -36,7 +36,7 @@ class InstallTest(unittest.TestCase):
     def test_board_scopes_hook(self):
         self.assertEqual(self.install("quizá\ns\nmi board\nabc\n77\n\n").returncode, 0)
         self.assertIsNone(self.hook("getJiraIssue", {"issueIdOrKey": "ABC-1"}))
-        self.assertIsNone(self.hook("executeRead", {"inputs": {"boardId": 77}}))
+        self.assertIsNone(self.hook("executeRead", {"name": "getJiraBoardConfig", "inputs": {"boardId": 77}}))
         self.assertEqual(self.hook("getJiraIssue", {"issueIdOrKey": "PROJ-1"})["permissionDecision"], "deny")
         jql = self.hook("searchJiraIssuesUsingJql", {"jql": "status = Done ORDER BY created"})["updatedInput"]["jql"]
         self.assertEqual(jql, 'project = "ABC" AND (status = Done) ORDER BY created')
@@ -82,6 +82,56 @@ class InstallTest(unittest.TestCase):
             with self.subTest(answer=answer):
                 self.assertEqual(self.install(f"n\n{answer}\n").returncode, 0)
                 self.assertEqual(json.loads(self.settings())["statusLine"]["command"], expected)
+
+    def test_jql_stays_inside_project(self):
+        self.install("s\nABC\n\n\n")
+        for jql, expected in [
+            ("", 'project = "ABC"'),
+            ("ORDER BY created", 'project = "ABC" ORDER BY created'),
+            ("(a = 1 OR b = 2) AND c = 3", 'project = "ABC" AND ((a = 1 OR b = 2) AND c = 3)'),
+            ('summary ~ "fix) order by date" order by key', 'project = "ABC" AND (summary ~ "fix) order by date") order by key'),
+            (r'summary ~ "a \") b"', r'project = "ABC" AND (summary ~ "a \") b")'),
+        ]:
+            with self.subTest(jql=jql):
+                self.assertEqual(self.hook("searchJiraIssuesUsingJql", {"jql": jql})["updatedInput"]["jql"], expected)
+                nested = self.hook("executeRead", {"name": "searchJiraIssuesUsingJql", "inputs": {"jql": jql}})
+                self.assertEqual(nested["updatedInput"]["inputs"]["jql"], expected)
+        for jql in [
+            "status = Done) OR (project = OTRO",
+            "(status = Done",
+            "(status = Done ORDER BY created)",
+            'summary ~ "x order by y) OR (project = OTRO',
+            r'summary ~ a\") OR (project = OTRO AND summary ~ b\"',
+        ]:
+            with self.subTest(jql=jql):
+                self.assertEqual(self.hook("searchJiraIssuesUsingJql", {"jql": jql})["permissionDecision"], "deny")
+
+    def test_only_known_operations_on_own_issues(self):
+        self.install("s\nABC\n\n\n")
+        link = {"linkType": "Blocks", "inwardIssue": "ABC-1"}
+        for tool, tool_input in [
+            ("editJiraIssue", {"issueIdOrKey": "ABC-1", "labels": ["UTF-8"]}),
+            ("createJiraIssue", {"projectKey": "ABC", "summary": "x", "parent": "ABC-1"}),
+            ("addOrEditJiraIssueComment", {"issueIdOrKey": "ABC-1", "commentBody": "ver OTRO-2"}),
+            ("executeRead", {"name": "listJiraIssueTransitions", "inputs": {"issueIdOrKey": "ABC-1"}}),
+            ("executeWrite", {"name": "createJiraIssueLink", "inputs": {**link, "outwardIssue": "ABC-2"}}),
+        ]:
+            with self.subTest(allowed=tool):
+                self.assertIsNone(self.hook(tool, tool_input))
+        for tool, tool_input in [
+            ("search", {"query": "ABC-1"}),
+            ("executeRead", {"name": "getConfluencePage", "inputs": {"pageId": "1", "jql": ""}}),
+            ("addOrEditJiraIssueComment", {"issueIdOrKey": "10234", "commentBody": "ABC-1"}),
+            ("executeWrite", {"name": "createJiraIssueLink", "inputs": {**link, "outwardIssue": "otro-2"}}),
+            ("createJiraIssue", {"projectKey": "ABC", "summary": "x", "parent": "otro-1"}),
+            ("editJiraIssue", {"summary": "ABC-1"}),
+        ]:
+            with self.subTest(denied=tool):
+                self.assertEqual(self.hook(tool, tool_input)["permissionDecision"], "deny")
+
+    def test_hook_denies_when_it_crashes(self):
+        (self.root / "jira.json").write_text('["ABC"]', encoding="utf-8")
+        self.assertEqual(self.hook("getJiraIssue", {"issueIdOrKey": "ABC-1"})["permissionDecision"], "deny")
 
     def test_hook_denies_without_config(self):
         self.assertEqual(self.hook("getJiraIssue", {"issueIdOrKey": "PROJ-1"})["permissionDecision"], "deny")

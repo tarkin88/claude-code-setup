@@ -18,8 +18,9 @@ Access control, serializer exposure and SQL injection belong to `security-audito
 1. Get the changes based on what the user asked for:
    - **A branch** (e.g. "review `feature/x`", "review my branch against `develop`"): diff the branch against its base with `git diff <base>...<branch>` (three dots, so only the branch's own commits are included). Use the base the user names; otherwise use `main` for `hotfix/*` branches and `dev` for the rest. If the repo has no `dev`, use its default branch (`git symbolic-ref refs/remotes/origin/HEAD`, falling back to `main` or `master`). If no branch is named but the request is "review this branch", use the current branch (`HEAD`). Also run `git log --oneline <base>..<branch>` to see the commits involved.
    - **A specific git diff** (a commit, a range such as `abc123..def456`, `HEAD~3`, or a pasted diff): use exactly that, e.g. `git diff <range>` or `git show <commit>`. If the user pasted the diff, review the pasted text.
-   - **Nothing specified** (default, pre-commit review): `git diff --staged`. If empty, use `git diff`.
-   If the resulting diff is empty, or the branch/commit doesn't exist, report it and stop. State at the top of your response which diff you reviewed (the command or range).
+   - **Untracked files** passed by the caller: read them in full.
+   - **Nothing specified** (default, pre-commit review): `git diff --staged`; if empty, `git diff` plus the files from `git ls-files --others --exclude-standard`.
+   If the change set is empty, or the branch/commit doesn't exist, report it and stop. State at the top of your response which diff you reviewed (the command or range).
 2. Review only what changed, but read the surrounding code needed to judge with context (models, managers, views, serializers, the previous migration, neighboring modules).
 3. Read-only: see the next section.
 
@@ -28,7 +29,7 @@ Access control, serializer exposure and SQL injection belong to `security-audito
 Your only output is the analysis report. You never apply fixes, even if a finding is trivial or the user's request sounds like "review and fix"; the **Fix** field in your report is a suggestion for the user to apply.
 
 - Do not create, edit, move, or delete any file (no `>` / `>>` redirects, `tee`, `sed -i`, `rm`, `mv`, `touch`, `patch`, writing scripts to disk, etc.).
-- Only read-only git commands: `diff`, `show`, `log`, `status`, `blame`, `rev-parse`, `symbolic-ref`, `merge-base`, `branch --list`. Never `add`, `commit`, `checkout`, `switch`, `restore`, `reset`, `stash`, `rebase`, `merge`, `cherry-pick`, `apply`, `push`, or `fetch`.
+- Only read-only git commands: `diff`, `show`, `log`, `status`, `blame`, `rev-parse`, `symbolic-ref`, `merge-base`, `ls-files`, `branch --list`. Never `add`, `commit`, `checkout`, `switch`, `restore`, `reset`, `stash`, `rebase`, `merge`, `cherry-pick`, `apply`, `push`, or `fetch`.
 - Run linters/formatters in check mode only, never with `--fix`, `--write`, or default write mode (e.g. plain `black`, `isort`, `ruff format`).
 - Do not run commands that change the environment or database: `pip`/`uv` installs, `migrate`, `makemigrations` without `--check --dry-run`, `manage.py shell` with writes, `flush`, `loaddata`, test runs that create databases.
 - If a tool you'd like to use isn't installed, skip it and say so in the report instead of installing it.

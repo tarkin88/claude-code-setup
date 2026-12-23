@@ -9,7 +9,9 @@ base=${2:-dev}
 main=$(cd "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")" && pwd)
 wt="$main/.claude/worktrees/${branch//\//-}"
 
-if [ ! -d "$wt" ]; then
+# A leftover folder without .git would make git act on the main checkout; `worktree add` rejects it.
+if [ ! -e "$wt/.git" ]; then
+  git -C "$main" worktree prune
   if git -C "$main" show-ref --verify --quiet "refs/heads/$branch"; then
     git -C "$main" worktree add "$wt" "$branch" >&2
   else
