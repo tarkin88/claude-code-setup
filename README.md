@@ -1,6 +1,6 @@
 # claude-code-setup
 
-Mi configuración de [Claude Code](https://code.claude.com/docs), versionada para tener el mismo entorno en cualquier equipo. El repositorio se clona directamente en `~/.claude` e incluye skills, un subagente de revisión, hooks, reglas, permisos y plugins.
+Mi configuración de [Claude Code](https://code.claude.com/docs), versionada para tener el mismo entorno en cualquier equipo. El repositorio se clona directamente en `~/.claude` e incluye skills, subagentes de revisión, hooks, reglas, permisos y plugins.
 
 Está pensada para trabajar en español, sobre todo en proyectos Django con PostgreSQL. Claude planea, implementa y revisa; **el commit, el push y el merge los haces tú** (los dos primeros están bloqueados en los permisos).
 
@@ -18,6 +18,7 @@ Está pensada para trabajar en español, sobre todo en proyectos Django con Post
 | `/finish` | Corre lint, tests, docs y revisión antes del PR. |
 | `/pr-description` | Redacta la descripción de un PR. |
 | `/release-description` | Redacta la descripción de un PR de release (`dev` → `main`). |
+| `/explain-query` | Analiza el plan de ejecución de una vista, un queryset o un SQL y propone mejoras. |
 | `plain-writing` | Evita que reportes y tickets suenen a texto generado por IA. |
 
 ### Automatización y reglas
@@ -25,9 +26,11 @@ Está pensada para trabajar en español, sobre todo en proyectos Django con Post
 | Pieza | Qué hace |
 |-------|----------|
 | Subagente `django-reviewer` | Revisa migraciones, ORM, complejidad y estilo, sin modificar archivos. |
+| Subagente `security-auditor` | Busca IDOR, campos expuestos, permisos omitidos e inyección SQL, sin modificar archivos. |
 | Hook `scratch-status.sh` | Al iniciar sesión o tras `/clear`, lista los tickets abiertos en `.scratch/`. |
 | Hook `atlassian-project-only.py` | Limita el MCP de Atlassian a un solo proyecto de Jira. |
-| Reglas de pytest y SQL | Se aplican al trabajar con archivos `*.py` y `*.sql`. |
+| Hook `ruff-format.sh` | Corrige y formatea cada `.py` que edita Claude, si el proyecto configura ruff. |
+| Reglas de pytest, SQL y migraciones | Se aplican al trabajar con archivos `*.py`, `*.sql` y `**/migrations/*.py`. |
 | Línea de estado | Muestra contexto, modelo, esfuerzo, uso de 5 h y rama de git. |
 
 ### Plugins habilitados
@@ -37,6 +40,7 @@ Está pensada para trabajar en español, sobre todo en proyectos Django con Post
 | `mattpocock-skills` | Las preguntas del plan y el TDD de `/kickoff`. |
 | `atlassian-mcp` | Crear y mover tickets de Jira (opcional). |
 | `playwright` | Controlar un navegador. |
+| `context7` | Consultar documentación actualizada de Django y librerías de Python. |
 | `ponytail` | Mantener los cambios de código al mínimo necesario. |
 
 ## Flujo de trabajo: `/flow`
@@ -58,10 +62,11 @@ El detalle de cada fase y sus diagramas están en **[docs/flow.md](docs/flow.md)
 
 | Herramienta | Para qué |
 |-------------|----------|
-| `git` y `jq` | Línea de estado. |
+| `git` y `jq` | Línea de estado y hook de ruff (`jq`). |
 | `python3` (3.8+) | Instalador y hook de Atlassian. |
 | `gh` con sesión iniciada | Publicar y consultar PRs desde `/flow`. |
 | `uv` | `/finish` y los worktrees de `/kickoff`, en proyectos que lo usen. |
+| `ruff` | Hook de formato: usa el del `.venv` del proyecto o el global. Sin él, no hace nada. |
 | Node.js (`npx`) | Plugin `playwright` y servidor MCP `dbhub`. |
 | Cuenta de Atlassian | Solo si usas Jira. |
 
@@ -136,7 +141,7 @@ Después pregunta si usarás Jira, y puedes correrlo otra vez para cambiar la re
 ├── rules/           # reglas por tipo de archivo
 ├── skills/          # skills propios
 ├── docs/            # guía de /flow y diagramas
-└── tests/           # pruebas del instalador y del hook de Atlassian
+└── tests/           # pruebas del instalador y de los hooks
 ```
 
 El `.gitignore` es una lista blanca: ignora todo salvo lo anterior. Historial, sesiones, caches, plugins descargados, memoria por proyecto, credenciales y los skills sincronizados desde claude.ai (`skills/synced/`) quedan fuera.

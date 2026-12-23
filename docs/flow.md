@@ -57,9 +57,9 @@ Al retomar no depende de la memoria de la sesión: deduce la fase del estado de 
 <details>
 <summary><b><code>/review</code></b>: revisión en paralelo con verificación</summary>
 
-![Pasos de /review: cuatro revisiones en paralelo, verificación de los hallazgos graves y un reporte único](images/review.svg)
+![Pasos de /review: cinco revisiones en paralelo, verificación de los hallazgos graves y un reporte único](images/review.svg)
 
-- **Cuatro revisiones sobre el mismo diff:** lógica, seguridad, Django y criterios de aceptación. Omite Django si el proyecto no lo usa, y criterios si no hay ninguno.
+- **Cinco revisiones sobre el mismo diff:** lógica, seguridad general, control de acceso, Django y criterios de aceptación. Omite control de acceso y Django si el proyecto no lo usa, y criterios si no hay ninguno.
 - **Verificación:** otro agente intenta refutar los hallazgos críticos y altos. Los medios y bajos se marcan como `sin verificar`.
 - **Reporte único:** ordenado por severidad, con los hallazgos refutados y su motivo aparte.
 - **Correcciones:** no modifica nada hasta que eliges qué corregir; luego corre solo los tests afectados.
