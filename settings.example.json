@@ -72,6 +72,17 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/ruff-format.sh"
+          }
+        ]
+      }
     ]
   },
   "statusLine": {
@@ -85,6 +96,7 @@
     "ponytail@ponytail": true,
     "atlassian-mcp@anthropic-plugin-directory": true,
     "playwright@claude-plugins-official": true,
+    "context7@claude-plugins-official": true,
     "frontend-design@claude-plugins-official": false,
     "ui-ux-pro-max@ui-ux-pro-max-skill": false,
     "taste-skill@taste-skill": false
