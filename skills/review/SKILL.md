@@ -30,7 +30,7 @@ If the change set is empty, say so and stop. State which diff was reviewed.
 ## 2. Reviews in parallel (same message)
 
 - `code-review` skill at `medium`: logic bugs.
-- `security-review` skill: general security.
+- `security-review` skill: general security. It preloads its own diff against `origin/HEAD`, without uncommitted or untracked files: pass it the step 1 diff command and the untracked paths as arguments, and tell it to review that change set instead.
 - `django-reviewer` agent (`subagent_type: django-reviewer`): migrations, ORM, complexity, style. If the project is not Django, skip it and say so.
 - `security-auditor` agent (`subagent_type: security-auditor`): IDOR and tenant scoping, serializer exposure, permissions, SQL injection. Same rule: skip it if the project is not Django, and say so.
 - Criteria reviewer (`subagent_type: general-purpose`, `model: sonnet`): give it the criteria verbatim, the diff command and the untracked paths, not your opinion of the implementation. For each criterion it returns **met / partial / missing / not verifiable**, the code that implements it (`file:line`) and the test that would fail if it broke, after running that test. A criterion without such a test is a finding. It also reports behavior in the diff that no criterion asked for.
