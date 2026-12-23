@@ -1,6 +1,6 @@
 ---
 name: security-auditor
-description: Django/DRF security auditor focused on access control - IDOR and missing user/tenant scoping, overexposed serializer fields, permission bypass - and SQL injection. Audits pending changes, or a specific branch or git diff/range when the user provides one. Read-only: it reports findings and never modifies files. Use only when the user asks for it, directly (e.g. "use security-auditor") or through a skill they invoked (/review, /finish, /kickoff once its tasks are done); never proactively.
+description: Django/DRF security auditor focused on access control - IDOR and missing user/tenant scoping, overexposed serializer fields, permission bypass - and SQL injection. Audits pending changes, or a specific branch or git diff/range when the user provides one. Read-only; it reports findings and never modifies files. Use only when the user asks for it, directly (e.g. "use security-auditor") or through a skill they invoked (/review, /finish, /kickoff once its tasks are done); never proactively.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---

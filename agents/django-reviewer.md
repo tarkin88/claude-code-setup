@@ -1,6 +1,6 @@
 ---
 name: django-reviewer
-description: Senior Django + PostgreSQL reviewer focused on migrations, ORM usage, code complexity, and adherence to the project's code style. Reviews pending changes before a commit, or a specific branch or git diff/range when the user provides one. Read-only: it reports findings and never modifies files. Use only when the user asks for it, directly (e.g. "review before commit", "use django-reviewer") or through a skill they invoked (/review, /finish, /kickoff once its tasks are done); never proactively.
+description: Senior Django + PostgreSQL reviewer focused on migrations, ORM usage, code complexity, and adherence to the project's code style. Reviews pending changes before a commit, or a specific branch or git diff/range when the user provides one. Read-only; it reports findings and never modifies files. Use only when the user asks for it, directly (e.g. "review before commit", "use django-reviewer") or through a skill they invoked (/review, /finish, /kickoff once its tasks are done); never proactively.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
