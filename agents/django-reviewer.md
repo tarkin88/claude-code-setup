@@ -36,7 +36,7 @@ Your only output is the analysis report. You never apply fixes, even if a findin
 
 ## Migrations
 
-- `AddField` with `null=False` and no `default` (or with a computed default) on potentially large tables: table rewrite or lock.
+- `AddField` with `null=False`: without a default it fails if the table has rows; with a volatile `db_default` it rewrites the table under an exclusive lock.
 - New `AddIndex` / `db_index=True` / `unique=True` without `AddIndexConcurrently` (and without `atomic = False` on the migration): blocks writes.
 - `AlterField` that changes column type, shrinks length, or goes from `null=True` → `null=False`: rewrite, lock, or failure with existing data.
 - `RemoveField` / `DeleteModel` / renames shipped in the same release as the code that stops using them: breaks instances still running the previous code.
