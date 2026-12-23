@@ -44,7 +44,9 @@ class InstallTest(unittest.TestCase):
     def test_without_jira_and_back(self):
         self.install("s\nABC\n\n")
         with_jira = self.settings()
-        self.assertEqual(self.install("n\n").returncode, 0)
+        without_jira = self.install("n\n")
+        self.assertEqual(without_jira.returncode, 0)
+        self.assertIn("dbhub.toml", without_jira.stdout)
         self.assertNotIn(HOOK, self.settings())
         self.assertIs(json.loads(self.settings())["enabledPlugins"]["atlassian-mcp@anthropic-plugin-directory"], False)
         self.assertFalse((self.root / "jira.json").exists())

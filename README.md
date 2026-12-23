@@ -36,7 +36,6 @@ Está pensada para trabajar en español, sobre todo en proyectos Django con Post
 |--------|-----------------|
 | `mattpocock-skills` | Las preguntas del plan y el TDD de `/kickoff`. |
 | `atlassian-mcp` | Crear y mover tickets de Jira (opcional). |
-| `dbhub` | Consultar bases de datos. |
 | `playwright` | Controlar un navegador. |
 | `ponytail` | Mantener los cambios de código al mínimo necesario. |
 
@@ -63,7 +62,7 @@ El detalle de cada fase y sus diagramas están en **[docs/flow.md](docs/flow.md)
 | `python3` (3.8+) | Instalador y hook de Atlassian. |
 | `gh` con sesión iniciada | Publicar y consultar PRs desde `/flow`. |
 | `uv` | `/finish` y los worktrees de `/kickoff`, en proyectos que lo usen. |
-| Node.js (`npx`) | Plugins `dbhub` y `playwright`. |
+| Node.js (`npx`) | Plugin `playwright` y servidor MCP `dbhub`. |
 | Cuenta de Atlassian | Solo si usas Jira. |
 
 ## Instalación
@@ -106,6 +105,17 @@ Después pregunta si usarás Jira, y puedes correrlo otra vez para cambiar la re
 2. Inicia sesión en GitHub con `gh auth login`.
 3. Si usas Jira, abre `/mcp` e inicia sesión en Atlassian.
 4. En el repositorio de tu proyecto, escribe `/flow feature <descripción>`.
+
+### 4. Conecta dbhub en cada proyecto (opcional)
+
+`dbhub` sirve para consultar bases de datos. Su plugin queda desactivado porque usa una sola conexión global y no lee el `dbhub.toml` del proyecto. En la raíz de cada proyecto donde quieras usarlo:
+
+1. Crea `dbhub.toml` con tus conexiones ([formato](https://dbhub.ai/config/toml)) y agrégalo a `.gitignore` si lleva credenciales.
+2. Regístralo:
+
+   ```sh
+   claude mcp add dbhub -- npx -y @bytebase/dbhub@latest --transport stdio --config dbhub.toml
+   ```
 
 ## Personalización
 

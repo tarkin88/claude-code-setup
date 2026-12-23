@@ -79,7 +79,7 @@
     "command": "~/.claude/statusline.sh"
   },
   "enabledPlugins": {
-    "dbhub@dbhub": true,
+    "dbhub@dbhub": false,
     "github@claude-plugins-official": false,
     "mattpocock-skills@claude-plugins-official": true,
     "ponytail@ponytail": true,

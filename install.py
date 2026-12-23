@@ -13,6 +13,11 @@ JIRA_HOOK = {
     "matcher": "mcp__plugin_atlassian_atlassian__.*",
     "hooks": [{"type": "command", "command": "~/.claude/hooks/atlassian-project-only.py"}],
 }
+DBHUB_REMINDER = """
+Para usar dbhub, en la raíz de cada proyecto:
+  1. Crea dbhub.toml con tus conexiones (https://dbhub.ai/config/toml) y agrégalo a .gitignore si lleva credenciales.
+  2. Regístralo en Claude Code:
+     claude mcp add dbhub -- npx -y @bytebase/dbhub@latest --transport stdio --config dbhub.toml"""
 
 
 def ask(prompt, pattern, error):
@@ -54,6 +59,7 @@ def main():
     else:
         JIRA_CONFIG.unlink(missing_ok=True)
         print("Listo: sin Jira. El hook y el plugin de Atlassian quedan desactivados. Reinicia Claude Code.")
+    print(DBHUB_REMINDER)
 
 
 if __name__ == "__main__":
