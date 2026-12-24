@@ -35,7 +35,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "mcp__plugin_atlassian_atlassian__.*",
+        "matcher": "mcp__atlassian__.*",
         "hooks": [
           {
             "type": "command",
@@ -64,7 +64,6 @@
     "dbhub@dbhub": false,
     "mattpocock-skills@claude-plugins-official": true,
     "ponytail@ponytail": true,
-    "atlassian-mcp@anthropic-plugin-directory": true,
     "playwright@claude-plugins-official": true,
     "context7@claude-plugins-official": true
   },

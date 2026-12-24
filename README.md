@@ -38,10 +38,11 @@ Está pensada para trabajar en español, sobre todo en proyectos Django con Post
 | Plugin | Para qué se usa |
 |--------|-----------------|
 | `mattpocock-skills` | Las preguntas del plan y el TDD de `/kickoff`. |
-| `atlassian-mcp` | Crear y mover tickets de Jira (opcional). |
 | `playwright` | Controlar un navegador. |
 | `context7` | Consultar documentación actualizada de Django y librerías de Python. |
 | `ponytail` | Mantener los cambios de código al mínimo necesario. |
+
+Jira (opcional) usa el servidor MCP de Atlassian.
 
 ## Flujo de trabajo: `/flow`
 
@@ -102,7 +103,7 @@ Si no existe `settings.json`, lo crea a partir de `settings.example.json`. Si ya
 Después hace dos preguntas, y puedes correrlo otra vez para cambiar las respuestas. La primera es si usarás Jira:
 
 - **Con Jira:** pide la clave del board (`PROJ` en `PROJ-145`) y, opcional, su ID numérico. Los guarda en `jira.json`, que no se versiona.
-- **Sin Jira:** quita el hook y desactiva el plugin de Atlassian en `settings.json`.
+- **Sin Jira:** quita el hook de Atlassian en `settings.json`. Si ya habías conectado el servidor, quítalo con `claude mcp remove --scope user atlassian`.
 
 La segunda es si quieres la [línea de estado](#línea-de-estado). Viene activada: Enter la acepta y `n` la omite. Si ya usas otra, Enter conserva la tuya.
 
@@ -110,7 +111,7 @@ La segunda es si quieres la [línea de estado](#línea-de-estado). Viene activad
 
 1. Los plugins declarados en `settings.json` se instalan al abrirlo; si falta alguno, usa `/plugin`.
 2. Inicia sesión en GitHub con `gh auth login`.
-3. Si usas Jira, abre `/mcp` e inicia sesión en Atlassian.
+3. Si usas Jira, conecta el servidor con `claude mcp add --scope user --transport http atlassian https://mcp.atlassian.com/v2/mcp`, reinicia Claude Code e inicia sesión en Atlassian desde `/mcp`.
 4. Para usar `context7`, inicia sesión también desde `/mcp`.
 5. En el repositorio de tu proyecto, escribe `/flow feature <descripción>`.
 
