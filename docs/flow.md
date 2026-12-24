@@ -31,7 +31,7 @@ Cada uno también se puede usar por separado.
 1. **Arranque.** `/kickoff` deja listos el plan, el ticket y la rama. Eliges si implementar ya, ajustar el plan o pausar.
 2. **Desarrollo.** Implementa con TDD, corre lint y tests, y pasa `/review`. Eliges qué hallazgos corregir.
 3. **Cierre.** `/finish` completo, o `--quick` para no repetir la revisión.
-4. **PR.** Comprueba que hiciste push, redacta título y descripción, y publica con `gh` cuando los apruebas, como PR normal o borrador.
+4. **PR.** Comprueba que hiciste push, redacta título y descripción, y publica con `gh` cuando los apruebas, como PR normal o borrador. Si avisas de un push y el PR ya existe, actualiza su descripción sin preguntar y conserva lo que agregaste a mano.
 5. **Tras el merge.** Cuando avisas, confirma el merge en GitHub y te pregunta a qué estado mover el ticket de Jira: `Merge Dev`, `Release` o `Finalizada`. Solo si queda en uno de ellos borra el worktree y la rama local, y se detiene si hay trabajo que se perdería.
 
 Sin Jira, el flujo es el mismo pero no crea ni mueve tickets: el plan y los criterios quedan en `.scratch/` o en la sesión.
@@ -85,7 +85,7 @@ Si falla el lint, los tests o las docs, se detiene y muestra la salida.
 <details>
 <summary><b><code>/pr-description</code></b>: descripción del PR</summary>
 
-Compara la rama con su base en `origin` y redacta en español un resumen, los cambios agrupados por tema, los archivos que conviene revisar con cuidado y las notas de despliegue. Solo escribe el texto; `/flow` publica el PR cuando lo apruebas.
+Compara la rama con su base en `origin` y redacta en español un resumen, los cambios agrupados por tema, los archivos que conviene revisar con cuidado y las notas de despliegue. Solo escribe el texto; `/flow` publica el PR cuando lo apruebas y actualiza la descripción tras cada push que avises.
 
 </details>
 

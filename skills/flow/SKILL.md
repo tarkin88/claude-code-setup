@@ -1,6 +1,6 @@
 ---
 name: flow
-description: Drive a task end to end - kickoff, implementation, finish, PR and, once the user says it was merged, the Jira ticket status (if Jira is configured) - asking interactively before each phase. Also resumes a task halfway. Use when the user types /flow, asks for the whole flow of a task, or says that the PR of a task was merged ("ya se hizo merge").
+description: Drive a task end to end - kickoff, implementation, finish, PR and, once the user says it was merged, the Jira ticket status (if Jira is configured) - asking interactively before each phase. Also resumes a task halfway. Use when the user types /flow, asks for the whole flow of a task, says that they pushed the task's branch ("ya hice push"), or says that its PR was merged ("ya se hizo merge").
 argument-hint: "[feature|bugfix|hotfix] <descripción> | <TICKET> | merged  (vacío: retoma la rama actual)"
 ---
 
@@ -22,6 +22,7 @@ Lleva una tarea desde el arranque hasta el ticket actualizado tras el merge. Cad
 
 - `$ARGUMENTS` trae una descripción → fase 1.
 - Trae un ticket → busca su rama (`git branch -a`) y su PR. Si no hay ninguno, fase 1; si los hay, retoma con esa rama.
+- El usuario dice que ya hizo push → fase 4, con la comprobación del punto 1.
 - El usuario dice que ya hubo merge → fase 5.
 - Vacío → retoma la rama actual. Si es `dev`, `main` o la rama por defecto, no apliques la tabla (su PR sería el de un release): pregunta qué tarea arrancar o retomar.
 
@@ -31,7 +32,7 @@ Para retomar, no te fíes de la memoria de la sesión; mira el estado real, desd
 |---|---|
 | PR `MERGED` y `headRefOid` igual al HEAD de la rama | 5 |
 | PR `MERGED`, pero la rama tiene commits posteriores o cambios sin commitear | es trabajo nuevo: trátala como "sin PR" |
-| PR `OPEN` | 4, en espera |
+| PR `OPEN` | 4, en espera (punto 5) |
 | PR `CLOSED` sin merge | dilo y pregunta qué hacer |
 | Sin PR, con cambios o commits | pregunta: seguir implementando (2), cierre (3) o PR (4) |
 | Sin PR ni cambios | 2 si el plan está en `.scratch/`, en el ticket o en la sesión; si no, 1 |
@@ -55,10 +56,13 @@ Invoca el skill `finish` con lo elegido, usando la rama base de la tarea para ca
 ## 4. PR
 
 1. Pide el commit y el push al usuario y pregunta: ya hice push / pausar. Compruébalo: `git fetch origin <rama>`, HEAD igual a `origin/<rama>` y sin cambios pendientes en `git status --short`. Si no cuadra, di qué falta y vuelve a preguntar; si solo quedan cambios sin commitear, pregunta si se dejan fuera del PR a propósito.
-2. Si la rama ya tiene un PR abierto, muestra su link y pasa al punto 5.
+2. Si la rama ya tiene un PR abierto, actualiza su descripción sin preguntar y pasa al punto 5:
+   - Invoca el skill `pr-description` con la base del PR (`baseRefName`) y lee la descripción actual (`gh pr view <número> --json body --jq .body`).
+   - Conserva lo que se haya agregado a mano y el skill no genera (capturas, links, checklists, notas). Si el resultado es igual al actual, no lo publiques.
+   - Guárdala sin la valla de código en un archivo temporal y corre `gh pr edit <número> --body-file <archivo>`. No toques título, base ni estado de borrador. Di en una línea qué cambió.
 3. Invoca el skill `pr-description` con la rama base. Propón un título con la convención de los PR recientes (`gh pr list --state all --limit 5`), con la clave del ticket si la hay.
 4. Muestra título, base y descripción, y pregunta: publicar / publicar como borrador / cambiar algo / pausar. Solo con el visto bueno: guarda la descripción (sin la valla de código) en un archivo temporal y corre `gh pr create --base <base> --head <rama> --title <título> --body-file <archivo>`, más `--draft` si es borrador.
-5. Muestra el link y termina el turno: "Avísame cuando se haga merge y actualizo el ticket" (sin Jira: "…y cierro la tarea"). No vigiles el PR ni programes revisiones.
+5. Muestra el link y termina el turno: "Avísame si haces otro push y actualizo la descripción, o cuando se haga merge y actualizo el ticket" (sin Jira: "…y cierro la tarea"). No vigiles el PR ni programes revisiones.
 
 ## 5. Después del merge
 
