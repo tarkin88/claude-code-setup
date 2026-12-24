@@ -32,9 +32,9 @@ if [ "$current" != "$branch" ]; then
 fi
 
 # Shared, not copied: edits to specs/tickets/graph land in the main checkout.
-for p in CONTEXT.md dbhub.toml .scratch PRDs \
+for p in GLOSSARY.md dbhub.toml .scratch PRDs \
   docs/agents docs/CODEMAPS docs/architecture.md sql/patches \
-  .claude/settings.json .claude/hooks .claude/agents; do
+  .claude/settings.json .claude/hooks .claude/agents .claude/rules; do
   [ -e "$main/$p" ] && [ ! -e "$wt/$p" ] && mkdir -p "$(dirname "$wt/$p")" && ln -s "$main/$p" "$wt/$p"
 done
 
