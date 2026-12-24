@@ -1,6 +1,6 @@
 ---
 name: flow
-description: Drive a task end to end - kickoff, implementation, finish, PR and, once the user says it was merged, the Jira ticket status (if Jira is configured) - asking interactively before each phase. Also resumes a task halfway. Use when the user types /flow, asks for the whole flow of a task, says that they pushed the task's branch ("ya hice push"), or says that its PR was merged ("ya se hizo merge").
+description: Drive a task end to end - kickoff, implementation, finish, PR and, once the user says it was merged, the Jira ticket status (if Jira is configured) and a check of the project docs - asking interactively before each phase. Also resumes a task halfway. Use when the user types /flow, asks for the whole flow of a task, says that they pushed the task's branch ("ya hice push"), or says that its PR was merged ("ya se hizo merge").
 argument-hint: "[feature|bugfix|hotfix] <descripción> | <TICKET> | merged  (vacío: retoma la rama actual)"
 ---
 
@@ -76,4 +76,9 @@ Invoca el skill `finish` con lo elegido, usando la rama base de la tarea para ca
    - Si la sesión está en ese worktree, sal con `ExitWorktree` (`action: "keep"`). Si aun así sigue dentro, no lo borres: pide al usuario abrir `/flow merged` desde el checkout principal.
    - Corre `~/.claude/skills/flow/cleanup.sh <rama> <headRefOid del PR>` desde el checkout principal. Borra el worktree y la rama local; no toca la rama en `origin`.
    - Si se detiene, muestra su salida y no borres nada por otra vía. Solo si el motivo son archivos ignorados por git, enséñalos y pregunta: conservar el worktree / borrarlo con esos archivos (`--discard-ignored`).
-8. Resume: PR, base, ticket (clave, link y estado anterior → nuevo) y limpieza (qué se borró, o por qué no).
+8. **Documentación.** Siempre, aunque no haya ticket o limpieza; omítelo solo si el PR no toca más que documentación.
+   - Compara `gh pr diff <número>` con la documentación escrita a mano del proyecto, leída de la base ya actualizada (`git fetch origin <base>`, `git show origin/<base>:<archivo>`; la que git ignora, del checkout principal). Para saber cuál es y cuándo se actualiza cada archivo, usa el `CLAUDE.md` y las reglas del proyecto; si no lo dicen, busca en el repo: `README.md`, `CLAUDE.md`, `GLOSSARY.md` y `docs/` (mapas de código como `docs/CODEMAPS/`, arquitectura, API, base de datos, reglas de negocio, flujos).
+   - Cuenta solo lo que el PR dejó falso o sin mencionar: módulos, rutas, modelos, tareas, comandos, SQL, suites de tests, variables de entorno, estados, reglas o términos. No reescribas lo demás. Los archivos generados no se editan a mano: si quedaron atrás, se regeneran con su script.
+   - Si no falta nada, dilo en una línea con los archivos revisados. Si falta, lista archivo y qué cambiaría, y pregunta: actualizar todo / elegir cuáles / no actualizar.
+   - Lo que git ignora se edita en el checkout principal. Lo versionado va en una rama nueva, nunca en la del PR ni en la base: `~/.claude/skills/kickoff/worktree.sh chore/<TICKET>-docs origin/<base>` desde el checkout principal (sin ticket, `chore/<slug>-docs`), `git branch --unset-upstream chore/<TICKET>-docs` y `EnterWorktree`. Comprueba contra el código cada dato que escribas, muestra el diff y sigue en la fase 4 con esa rama y la misma base, después del resumen.
+9. Resume: PR, base, ticket (clave, link y estado anterior → nuevo), limpieza (qué se borró, o por qué no) y documentación (qué se actualizó, o que no hizo falta).

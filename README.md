@@ -54,7 +54,7 @@ Jira (opcional) usa el servidor MCP de Atlassian.
 /flow feature <descripción>   # tarea nueva (también bugfix o hotfix)
 /flow PROJ-145                # arranca o retoma un ticket
 /flow                         # retoma la rama actual
-/flow merged                  # el PR ya tiene merge: actualiza el ticket y borra el worktree
+/flow merged                  # el PR ya tiene merge: actualiza el ticket, borra el worktree y revisa la documentación
 ```
 
 El detalle de cada fase y sus diagramas están en **[docs/flow.md](docs/flow.md)**.
