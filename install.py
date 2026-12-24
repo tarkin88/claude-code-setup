@@ -8,12 +8,12 @@ ROOT = Path(__file__).resolve().parent
 SETTINGS = ROOT / "settings.json"
 EXAMPLE = ROOT / "settings.example.json"
 JIRA_CONFIG = ROOT / "jira.json"
-PLUGIN = "atlassian-mcp@anthropic-plugin-directory"
 JIRA_HOOK = {
-    "matcher": "mcp__plugin_atlassian_atlassian__.*",
+    "matcher": "mcp__atlassian__.*",
     "hooks": [{"type": "command", "command": "~/.claude/hooks/atlassian-project-only.py"}],
 }
 STATUSLINE = {"type": "command", "command": "~/.claude/statusline.sh"}
+JIRA_SERVER = "claude mcp add --scope user --transport http atlassian https://mcp.atlassian.com/v2/mcp"
 DBHUB_REMINDER = """
 Para usar dbhub, en la raíz de cada proyecto:
   1. Crea dbhub.toml con tus conexiones (https://dbhub.ai/config/toml) y agrégalo a .gitignore si lleva credenciales.
@@ -31,12 +31,11 @@ def ask(prompt, pattern, error):
 
 def configure(settings, use_jira):
     hooks = settings.setdefault("hooks", {})
-    entries = [e for e in hooks.pop("PreToolUse", []) if e != JIRA_HOOK]
+    entries = [e for e in hooks.pop("PreToolUse", []) if e.get("hooks") != JIRA_HOOK["hooks"]]
     if use_jira:
         entries.append(JIRA_HOOK)
     if entries:
         hooks["PreToolUse"] = entries
-    settings.setdefault("enabledPlugins", {})[PLUGIN] = use_jira
 
 
 def configure_statusline(settings):
@@ -71,10 +70,12 @@ def main():
     if use_jira:
         config = {"project": project, **({"board": board} if board else {})}
         JIRA_CONFIG.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
-        print(f"Listo: Jira activado para {project}. Reinicia Claude Code e inicia sesión en Atlassian con /mcp.")
+        print(f"Listo: Jira activado para {project}. Conecta el servidor de Atlassian (una sola vez):\n  {JIRA_SERVER}")
+        print("Después reinicia Claude Code e inicia sesión en Atlassian con /mcp.")
     else:
         JIRA_CONFIG.unlink(missing_ok=True)
-        print("Listo: sin Jira. El hook y el plugin de Atlassian quedan desactivados. Reinicia Claude Code.")
+        print("Listo: sin Jira. El hook de Atlassian queda desactivado. Reinicia Claude Code.")
+        print("Si conectaste el servidor, quítalo, porque ya no tiene límite:\n  claude mcp remove --scope user atlassian")
     print(DBHUB_REMINDER)
 
 
