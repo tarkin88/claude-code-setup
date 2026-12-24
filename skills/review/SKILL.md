@@ -39,7 +39,7 @@ Tests run locally only; if they need a shared, staging or production database, d
 
 ## 3. Verify the serious findings
 
-Merge the findings and drop duplicates (keep the more specific one). If any is critical or high, launch one fresh `general-purpose` agent with those findings and the change set. Its job is to **refute** each one by reading the real code path and its callers, or by running an existing test. It returns, with evidence (`file:line` or command output):
+Merge the findings and drop duplicates (keep the more specific one). Put them all on one scale (critical / high / medium / low) by impact; `code-review` uses its own, where `important` means at least high. If any is critical or high, launch one fresh `general-purpose` agent with those findings and the change set. Its job is to **refute** each one by reading the real code path and its callers, or by running an existing test. It returns, with evidence (`file:line` or command output):
 
 - **confirmed**: the failure can happen as described.
 - **refuted**: why it cannot.

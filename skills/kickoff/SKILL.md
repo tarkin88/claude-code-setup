@@ -48,6 +48,7 @@ Con el plan cerrado, crea el ticket con `createJiraIssue` del MCP de Atlassian:
 - Proyecto: el `project` de `~/.claude/jira.json`.
 - Tipo de issue: Story/Task para `feature`, Bug para `bugfix` y `hotfix` (usa los que existan en el proyecto).
 - Asignado a mí: obtén mi `accountId` con `atlassianUserInfo` y pásalo como assignee.
+- Redacta título y descripción con el skill `plain-writing`.
 - Título corto; descripción con contexto, alcance, criterios de aceptación y fuera de alcance, según lo acordado en el grill.
 - Cada criterio de aceptación describe un resultado observable que un test o comando pueda comprobar ("responde 403 si el usuario no tiene el rol X", no "maneja bien los permisos").
 
