@@ -6,7 +6,7 @@
 /flow feature <descripción>   # tarea nueva (también bugfix o hotfix)
 /flow PROJ-145                # arranca o retoma un ticket
 /flow                         # retoma la rama actual
-/flow merged                  # el PR ya tiene merge: actualiza el ticket y borra el worktree
+/flow merged                  # el PR ya tiene merge: actualiza el ticket, borra el worktree y revisa la documentación
 ```
 
 ## Skills que usa
@@ -32,7 +32,7 @@ Cada uno también se puede usar por separado.
 2. **Desarrollo.** Implementa con TDD, corre lint y tests, y pasa `/review`. Eliges qué hallazgos corregir.
 3. **Cierre.** `/finish` completo, o `--quick` para no repetir la revisión.
 4. **PR.** Comprueba que hiciste push, redacta título y descripción, y publica con `gh` cuando los apruebas, como PR normal o borrador. Si avisas de un push y el PR ya existe, actualiza su descripción sin preguntar y conserva lo que agregaste a mano.
-5. **Tras el merge.** Cuando avisas, confirma el merge en GitHub y te pregunta a qué estado mover el ticket de Jira: `Merge Dev`, `Release` o `Finalizada`. Solo si queda en uno de ellos borra el worktree y la rama local, y se detiene si hay trabajo que se perdería.
+5. **Tras el merge.** Cuando avisas, confirma el merge en GitHub y te pregunta a qué estado mover el ticket de Jira: `Merge Dev`, `Release` o `Finalizada`. Solo si queda en uno de ellos borra el worktree y la rama local, y se detiene si hay trabajo que se perdería. Al final compara el PR con la documentación del proyecto (mapas de código, arquitectura, API, etc.); si algo quedó atrás, te pregunta qué actualizar y lo prepara en una rama aparte, con su propio PR.
 
 Sin Jira, el flujo es el mismo pero no crea ni mueve tickets: el plan y los criterios quedan en `.scratch/` o en la sesión.
 

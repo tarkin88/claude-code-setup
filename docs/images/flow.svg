@@ -57,8 +57,8 @@
 <polyline points="777,170 790,170" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
 <rect x="792" y="130" width="172" height="80" rx="9" fill="#eaf2ff" stroke="#2f6fd6" stroke-width="1.5"/>
 <text x="878.0" y="157" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">5. Tras el merge</text>
-<text x="878.0" y="176" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">confirma, mueve el ticket</text>
-<text x="878.0" y="194" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">y borra el worktree</text>
+<text x="878.0" y="176" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">mueve el ticket, limpia</text>
+<text x="878.0" y="194" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">y revisa las docs</text>
 <polyline points="878,213 878,257" fill="none" stroke="#5b6675" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#m)"/>
 <rect x="792" y="260" width="172" height="104" rx="9" fill="#fff4dc" stroke="#c27c0e" stroke-width="1.5"/>
 <text x="878.0" y="287" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Te pregunta</text>
