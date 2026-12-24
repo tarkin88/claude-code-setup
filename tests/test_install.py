@@ -27,7 +27,7 @@ class InstallTest(unittest.TestCase):
         return (self.root / "settings.json").read_text(encoding="utf-8")
 
     def hook(self, tool, tool_input):
-        event = {"tool_name": f"mcp__plugin_atlassian_atlassian__{tool}", "tool_input": tool_input}
+        event = {"tool_name": f"mcp__atlassian__{tool}", "tool_input": tool_input}
         run = subprocess.run(
             [sys.executable, self.root / HOOK], input=json.dumps(event), text=True, capture_output=True, check=True
         )
@@ -48,10 +48,19 @@ class InstallTest(unittest.TestCase):
         self.assertEqual(without_jira.returncode, 0)
         self.assertIn("dbhub.toml", without_jira.stdout)
         self.assertNotIn(HOOK, self.settings())
-        self.assertIs(json.loads(self.settings())["enabledPlugins"]["atlassian-mcp@anthropic-plugin-directory"], False)
         self.assertFalse((self.root / "jira.json").exists())
         self.install("s\nABC\n\n\n")
         self.assertEqual(self.settings(), with_jira)
+
+    def test_hook_covers_server_and_replaces_old_matcher(self):
+        old = {"matcher": "mcp__otro__.*", "hooks": [{"type": "command", "command": f"~/.claude/{HOOK}"}]}
+        (self.root / "settings.json").write_text(json.dumps({"hooks": {"PreToolUse": [old]}}), encoding="utf-8")
+        self.assertIn("claude mcp add", self.install("s\nABC\n\n\n").stdout)
+        settings = json.loads(self.settings())
+        [entry] = settings["hooks"]["PreToolUse"]
+        example = json.loads((REPO / "settings.example.json").read_text(encoding="utf-8"))
+        self.assertEqual([entry], example["hooks"]["PreToolUse"])
+        self.assertRegex("mcp__atlassian__getJiraIssue", f"^(?:{entry['matcher']})$")
 
     def test_cancel_changes_nothing(self):
         self.assertNotEqual(self.install("s\n").returncode, 0)
