@@ -6,7 +6,7 @@
 /flow feature <descripción>   # tarea nueva (también bugfix o hotfix)
 /flow PROJ-145                # arranca o retoma un ticket
 /flow                         # retoma la rama actual
-/flow merged                  # el PR ya tiene merge: actualiza el ticket, borra el worktree y revisa la documentación
+/flow merged                  # el PR ya tiene merge: actualiza el ticket, borra el worktree y revisa la documentación y las notas de memoria
 ```
 
 ## Skills que usa
@@ -32,13 +32,13 @@ Cada uno también se puede usar por separado.
 2. **Desarrollo.** Implementa con TDD, corre lint y tests, y pasa `/review`. Eliges qué hallazgos corregir.
 3. **Cierre.** `/finish` completo, o `--quick` para no repetir la revisión.
 4. **PR.** Comprueba que hiciste push, redacta título y descripción, y publica con `gh` cuando los apruebas, como PR normal o borrador. Si avisas de un push y el PR ya existe, actualiza su descripción sin preguntar y conserva lo que agregaste a mano.
-5. **Tras el merge.** Cuando avisas, confirma el merge en GitHub y te pregunta a qué estado mover el ticket de Jira: `Merge Dev`, `Release` o `Finalizada`. Solo si queda en uno de ellos borra el worktree y la rama local, y se detiene si hay trabajo que se perdería. Al final compara el PR con la documentación del proyecto (mapas de código, arquitectura, API, etc.); si algo quedó atrás, te pregunta qué actualizar y lo prepara en una rama aparte, con su propio PR.
+5. **Tras el merge.** Cuando avisas, confirma el merge en GitHub y te pregunta a qué estado mover el ticket de Jira: `Merge Dev`, `Release` o `Finalizada`. Solo si queda en uno de ellos borra el worktree y la rama local, y se detiene si hay trabajo que se perdería. Al final compara el PR con la documentación del proyecto (mapas de código, arquitectura, API, etc.); si algo quedó atrás, te pregunta qué actualizar y lo prepara en una rama aparte, con su propio PR. También revisa las notas de memoria del proyecto ligadas a la tarea y te pregunta cuáles actualizar o borrar.
 
 Sin Jira, el flujo es el mismo pero no crea ni mueve tickets: el plan y los criterios quedan en `.scratch/` o en la sesión.
 
 Al retomar no depende de la memoria de la sesión: deduce la fase del estado de la rama y su PR. Si una fase falla, muestra la salida y se detiene.
 
-![Por qué /flow: propone la siguiente fase, publica el PR, actualiza el ticket y borra el worktree tras el merge, y retoma donde iba](images/flow-por-que.svg)
+![Por qué /flow: propone la siguiente fase, publica el PR, actualiza el ticket, borra el worktree y revisa documentación y memoria tras el merge, y retoma donde iba](images/flow-por-que.svg)
 
 </details>
 

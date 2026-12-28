@@ -1,6 +1,6 @@
 ---
 name: flow
-description: Drive a task end to end - kickoff, implementation, finish, PR and, once the user says it was merged, the Jira ticket status (if Jira is configured) and a check of the project docs - asking interactively before each phase. Also resumes a task halfway. Use when the user types /flow, asks for the whole flow of a task, says that they pushed the task's branch ("ya hice push"), or says that its PR was merged ("ya se hizo merge").
+description: Drive a task end to end - kickoff, implementation, finish, PR and, once the user says it was merged, the Jira ticket status (if Jira is configured) and a check of the project docs and memory notes - asking interactively before each phase. Also resumes a task halfway. Use when the user types /flow, asks for the whole flow of a task, says that they pushed the task's branch ("ya hice push"), or says that its PR was merged ("ya se hizo merge").
 argument-hint: "[feature|bugfix|hotfix] <descripción> | <TICKET> | merged  (vacío: retoma la rama actual)"
 ---
 
@@ -81,4 +81,8 @@ Invoca el skill `finish` con lo elegido, usando la rama base de la tarea para ca
    - Cuenta solo lo que el PR dejó falso o sin mencionar: módulos, rutas, modelos, tareas, comandos, SQL, suites de tests, variables de entorno, estados, reglas o términos. No reescribas lo demás. Los archivos generados no se editan a mano: si quedaron atrás, se regeneran con su script.
    - Si no falta nada, dilo en una línea con los archivos revisados. Si falta, lista archivo y qué cambiaría, y pregunta: actualizar todo / elegir cuáles / no actualizar.
    - Lo que git ignora se edita en el checkout principal. Lo versionado va en una rama nueva, nunca en la del PR ni en la base: `~/.claude/skills/kickoff/worktree.sh chore/<TICKET>-docs origin/<base>` desde el checkout principal (sin ticket, `chore/<slug>-docs`), `git branch --unset-upstream chore/<TICKET>-docs` y `EnterWorktree`. Comprueba contra el código cada dato que escribas, muestra el diff y sigue en la fase 4 con esa rama y la misma base, después del resumen.
-9. Resume: PR, base, ticket (clave, link y estado anterior → nuevo), limpieza (qué se borró, o por qué no) y documentación (qué se actualizó, o que no hizo falta).
+9. **Notas de memoria.** Siempre, si el proyecto tiene memoria de Claude Code; si no, sáltalo. Es la carpeta `memory/` que indica la sesión, no la busques en otro lado.
+   - Lee completas las notas que mencionen el ticket, la rama o el PR, y las que el índice `MEMORY.md` relacione con lo que cambió.
+   - Compáralas con el código de la base ya actualizada, el PR y el ticket. Cuenta solo lo que quedó falso o ya no sirve: pendientes terminados, "sin commitear", rutas o decisiones reemplazadas. No borres una nota solo por ser vieja.
+   - Si todas siguen vigentes, dilo en una línea. Si no, lista nota, qué quedó mal y si propones actualizarla o borrarla, y pregunta: aplicar todo / elegir cuáles / no tocar nada. Al aplicar, actualiza también su línea en `MEMORY.md`.
+10. Resume: PR, base, ticket (clave, link y estado anterior → nuevo), limpieza (qué se borró, o por qué no), documentación y notas de memoria (qué se actualizó, o que no hizo falta).
