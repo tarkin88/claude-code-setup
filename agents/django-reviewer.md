@@ -36,6 +36,7 @@ Your only output is the analysis report. You never apply fixes, even if a findin
 
 ## Migrations
 
+- Editing, renaming or deleting a migration that already exists in the base branch (check with `git log <base> -- <file>`): environments that already applied it won't run the change. The fix is a new migration.
 - `AddField` with `null=False`: without a default it fails if the table has rows; with a volatile `db_default` it rewrites the table under an exclusive lock.
 - New `AddIndex` / `db_index=True` / `unique=True` without `AddIndexConcurrently` (and without `atomic = False` on the migration): blocks writes.
 - `AlterField` that changes column type, shrinks length, or goes from `null=True` → `null=False`: rewrite, lock, or failure with existing data.
