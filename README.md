@@ -164,16 +164,28 @@ Un hook `SessionStart` levanta un servidor local al abrir Claude Code, sin abrir
 
 ![Cuatro sesiones en paneles con su oficina en pixel art: una espera una respuesta, otra está en tu turno y dos trabajan, tres de ellas con agentes que ayudan](docs/images/dashboard-sessions.png)
 
-- **Needs you:** espera un permiso o una respuesta. El título de la pestaña lleva la cuenta.
-- **Your turn:** terminó y espera tu siguiente mensaje.
-- **Working:** sigue en marcha.
-- **Unknown:** Claude Code escribió un estado que el dashboard no conoce.
+La etiqueta de la esquina superior derecha dice en qué está cada sesión:
+
+| Etiqueta | Color | Qué significa |
+|----------|-------|---------------|
+| `! permission` | Rojo | Espera que apruebes una acción. |
+| `! question` | Amarillo | Espera que respondas una pregunta. |
+| `● your turn` | Verde | Terminó y espera tu siguiente mensaje. |
+| `● background` | Morado | Terminó, pero dejó comandos corriendo. |
+| `● working` | Azul verdoso | Sigue en marcha. |
+| `? unknown` | Gris | Claude Code escribió un estado que el dashboard no conoce. |
+
+Si espera por otro motivo, dice `! needs you` en rojo. El título de la pestaña cuenta las sesiones que esperan un permiso o una respuesta.
 
 Si la sesión tiene agentes trabajando, salen detrás del personaje principal: caminando, frente al pizarrón o en otro escritorio. Se dibujan hasta cinco; el panel dice cuántos son y, al hacer clic, qué hace cada uno. Uno que se corta a medias puede seguir ahí hasta que cierres la sesión.
 
-Cada panel muestra el avance de las tareas de la rama (`.scratch/tasks/`), y el pizarrón de la oficina lleva una nota por tarea, hasta 15: verde si está hecha, amarilla si falta. Al hacer clic salen la lista, la rama y el tiempo de trabajo. Después van las estadísticas de hoy, 7 o 30 días (al lado de la oficina en pantallas anchas) y los últimos 7 kickoffs con su tipo, ticket, rama y PR.
+Cada panel muestra el avance de las tareas de la rama (`.scratch/tasks/`), y el pizarrón de la oficina lleva una nota por tarea, hasta 15: verde si está hecha, amarilla si falta. Al hacer clic salen la lista, la rama y el tiempo de trabajo. Después van las estadísticas de hoy, 7 o 30 días y los últimos 7 kickoffs con su tipo, ticket, rama y PR.
 
 ![Estadísticas de 7 días con gráficas por día, hora y proyecto, y la lista de los últimos kickoffs, en modo claro](docs/images/dashboard-stats.png)
+
+En pantallas anchas, las sesiones y las estadísticas van lado a lado:
+
+![Vista ancha: a la izquierda cuatro sesiones con su oficina, a la derecha las estadísticas de 7 días y abajo los últimos kickoffs](docs/images/dashboard-wide.png)
 
 El costo es el estimado de Claude Code, que lo guarda, igual que las líneas, al cerrar cada sesión. El tema es Everforest, con un botón arriba a la derecha para cambiar entre claro y oscuro; al inicio sigue al sistema.
 

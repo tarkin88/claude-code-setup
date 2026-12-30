@@ -29,6 +29,7 @@ STATES = {
     "shell": "your-turn",
     "busy": "working",
 }
+WAITING = {"permission prompt": "permission", "input needed": "question"}
 KICKOFFS = 7
 RANGES = (1, 7, 30)
 TOTALS = ("cost", "added", "removed", "ms")
@@ -107,6 +108,13 @@ def read_agents(folders, started, stopped):
             except (OSError, *MALFORMED):
                 continue
     return sorted(found, key=lambda agent: agent["id"])
+
+
+def badge(data):
+    status = data.get("status")
+    if status == "waiting":
+        return WAITING.get(data.get("waitingFor"), "needs-you")
+    return "background" if status == "shell" else STATES.get(status, "unknown")
 
 
 def describe(tool):
@@ -374,6 +382,7 @@ class Office:
             if transcript
             else 0,
             "state": STATES.get(data.get("status"), "unknown"),
+            "badge": badge(data),
             "since": data.get("statusUpdatedAt"),
         }
 

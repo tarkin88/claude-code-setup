@@ -73,6 +73,21 @@ class OfficeTest(DashboardTest):
                 self.add_session(status=status)
                 self.assertEqual(self.sessions()[0].get("state"), expected)
 
+    def test_badge_says_what_the_session_waits_for(self):
+        for status, waiting_for, expected in [
+            ("waiting", "permission prompt", "permission"),
+            ("waiting", "input needed", "question"),
+            ("waiting", "something-new", "needs-you"),
+            ("waiting", None, "needs-you"),
+            ("idle", None, "your-turn"),
+            ("shell", None, "background"),
+            ("busy", "input needed", "working"),
+            ("something-new", None, "unknown"),
+        ]:
+            with self.subTest(status=status, waiting_for=waiting_for):
+                self.add_session(status=status, waitingFor=waiting_for)
+                self.assertEqual(self.sessions()[0].get("badge"), expected)
+
     def test_session_details(self):
         self.add_session(name="Fix login", statusUpdatedAt=1700000000000)
         session = self.sessions()[0]
