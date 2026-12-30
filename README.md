@@ -158,7 +158,7 @@ cd ~/.claude && python3 -m unittest discover tests
 
 ## Línea de estado
 
-![Línea de estado: directorio, rama, modelo, esfuerzo, contexto, uso de 5 h y duración](docs/images/statusline.png)
+![Línea de estado: directorio, rama, modelo, esfuerzo, contexto, uso de 5 h y duración, y una segunda línea con el avance de las tareas](docs/images/statusline.png)
 
 - Junto a la rama, `*` indica cambios sin commitear y `(W)` que estás en un worktree.
 - Las barras de contexto y de uso de 5 h pasan a amarillo desde 70% y a rojo desde 90%.
