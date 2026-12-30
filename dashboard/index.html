@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Office</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'><path fill='%2323244a' d='M1 1h6v3H1z'/><path fill='%23f0b48a' d='M2 3h4v3H2z'/><path fill='%23d63a2f' d='M1 6h6v2H1z'/></svg>">
+<style>
+:root {
+  /* Everforest, medium contrast */
+  color-scheme: light dark;
+  --page: light-dark(#efebd4, #232a2e);
+  --panel: light-dark(#fdf6e3, #2d353b);
+  --track: light-dark(#e6e2cc, #475258);
+  --grid: light-dark(#e0dcc7, #475258);
+  --ink: light-dark(#5c6a72, #d3c6aa);
+  --ink-soft: light-dark(#5c6a72, #9da9a0);
+  --line: light-dark(#5c6a72, #7a8478);
+  --alert: light-dark(#f85552, #e67e80);
+  --on-alert: #1e2326;
+  --ready: light-dark(#8da101, #a7c080);
+  --data: light-dark(#3a94c5, #7fbbb3);
+  --bugfix: light-dark(#dfa000, #dbbc7f);
+  --floor: light-dark(#a7c080, #425047);
+  --floor-alt: light-dark(#9db777, #3c4841);
+  --wall: light-dark(#e6e2cc, #475258);
+  --trim: light-dark(#fdf6e3, #859289);
+  --sky: light-dark(#7fbbb3, #3a515d);
+  --font: Verdana, "DejaVu Sans", Geneva, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--page); color: var(--ink); font: .875rem/1.5 var(--font); }
+main { padding: 1.75rem clamp(1rem, 2.5vw, 4rem) 4rem; }
+h1 { font-size: clamp(1.5rem, 3.5vw, 2.25rem); line-height: 1.15; letter-spacing: -.03em; }
+h2 { font-size: 1.25rem; letter-spacing: -.02em; }
+h3 { font-size: .9375rem; line-height: 1.35; overflow-wrap: anywhere; }
+ul { list-style: none; padding: 0; }
+.soft { color: var(--ink-soft); }
+.panel { background: var(--panel); border: 3px solid var(--line); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+a { color: inherit; text-underline-offset: .2em; }
+:focus-visible { outline: 3px solid var(--data); outline-offset: 2px; }
+#counts { margin-top: .35rem; }
+#offline { margin-bottom: 1rem; padding: .75rem 1rem; background: var(--alert); color: var(--on-alert); }
+.offline #room { opacity: .45; }
+
+#room { border: 4px solid var(--line); image-rendering: pixelated; background-size: 64px 64px; }
+#wall { height: 128px; background-size: 640px 128px; background-position: center top; image-rendering: pixelated; }
+#desks { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 1.5rem 1.25rem; padding: 0 1.25rem 1.5rem; margin-top: -1.5rem; }
+.desk { width: min(100%, 19rem); }
+.desk summary { cursor: pointer; list-style: none; }
+.desk summary::-webkit-details-marker { display: none; }
+.desk canvas { display: block; width: 200px; height: 190px; margin: 0 auto; image-rendering: pixelated; }
+.plate { padding: .75rem .875rem; }
+.desk[data-state="needs-you"] .plate { border-color: var(--alert); }
+.status { font-weight: 700; }
+[data-state="needs-you"] .status { display: inline-block; margin: .2rem 0; padding: 0 .4rem; background: var(--alert); color: var(--on-alert); }
+.status::before { content: ""; display: inline-block; width: .7rem; height: .7rem; margin-right: .4rem; background: var(--ink-soft); }
+[data-state="needs-you"] .status::before { content: none; }
+[data-state="your-turn"] .status::before { background: var(--ready); }
+[data-state="working"] .status::before { background: var(--data); }
+.bar { display: flex; gap: 2px; margin-top: .5rem; }
+.bar i { flex: 1; height: 10px; background: var(--track); box-shadow: inset 0 0 0 1px var(--ink-soft); }
+.bar i.done { background: var(--ink); }
+.now { margin-top: .5rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.toggle { margin-top: .5rem; min-height: 1.5rem; font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
+.toggle::after { content: "Show details"; }
+[open] .toggle::after { content: "Hide details"; }
+.more { margin-top: -3px; padding: .75rem .875rem; overflow-wrap: anywhere; }
+.more li { position: relative; padding-left: 1.4rem; }
+.more li::before { content: ""; position: absolute; left: 0; top: .3rem; width: .8rem; height: .8rem; border: 2px solid var(--ink); }
+.more li.done::before { background: var(--ink); }
+.more p { margin-top: .5rem; }
+#empty { width: 100%; max-width: 34rem; padding: 1.25rem; margin-top: 3rem; }
+
+.section { margin-top: 2.5rem; }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
+#theme { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+#theme select, #theme button { min-height: 2.75rem; padding: 0 .75rem; font: inherit; color: var(--ink); cursor: pointer; }
+#theme select { margin-left: .5rem; }
+@media (min-width: 110rem) {
+  #overview { display: grid; grid-template-columns: 3fr 2fr; gap: 2rem; }
+  #overview .section { margin-top: 0; }
+  #overview #tiles { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 150rem) { #overview #tiles { grid-template-columns: repeat(4, 1fr); } }
+fieldset { border: 0; padding: 0 0 0 3px; display: flex; }
+fieldset label { position: relative; }
+fieldset input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+fieldset span { display: flex; align-items: center; min-height: 2.75rem; padding: 0 1rem; margin-left: -3px; }
+fieldset input:checked + span { background: var(--ink); color: var(--page); font-weight: 700; }
+fieldset input:focus-visible + span { outline: 3px solid var(--data); outline-offset: 2px; }
+#tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem; }
+.tile { padding: .875rem 1rem; }
+.tile strong { display: block; font-size: 1.625rem; line-height: 1.3; letter-spacing: -.03em; }
+#charts { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1rem; }
+.chart { flex: 1 1 20rem; min-width: 0; padding: 1rem; }
+.plot { position: relative; height: 11rem; margin: 1rem 0 0 3.25rem; }
+.tick { position: absolute; left: 0; right: 0; border-top: 1px solid var(--grid); }
+.tick span { position: absolute; right: calc(100% + .5rem); top: -.65rem; font-size: .75rem; color: var(--ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.columns { position: absolute; inset: 0; display: flex; }
+.column { flex: 1; display: flex; align-items: flex-end; justify-content: center; padding: 0 1px; }
+.column i { width: 100%; max-width: 24px; background: var(--data); border-radius: 4px 4px 0 0; }
+.column:hover i, .row:hover i { background: var(--ink); }
+.xaxis { display: flex; margin: .35rem 0 0 3.25rem; height: 1.25rem; font-size: .75rem; color: var(--ink-soft); }
+.xaxis span { flex: 1; display: flex; justify-content: center; white-space: nowrap; width: 0; overflow: visible; }
+.row { display: grid; grid-template-columns: minmax(0, 8rem) 1fr; align-items: center; gap: .25rem .75rem; padding: .35rem 0; }
+.row > span:first-child { overflow-wrap: anywhere; }
+.row div { display: flex; align-items: center; gap: .5rem; white-space: nowrap; }
+.row i { height: 16px; min-width: 2px; background: var(--data); border-radius: 0 4px 4px 0; }
+#tip { position: fixed; z-index: 2; pointer-events: none; padding: .35rem .6rem; background: var(--ink); color: var(--page); font-size: .8125rem; }
+#tip b { display: block; }
+#tables { margin-top: 1rem; }
+#tables summary { min-height: 2.75rem; display: inline-flex; align-items: center; cursor: pointer; text-decoration: underline; text-underline-offset: .2em; }
+#tables > div { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem 3rem; }
+table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+caption { text-align: left; font-weight: 700; padding-bottom: .25rem; }
+td, th { text-align: left; font-weight: 400; padding: .15rem 1.5rem .15rem 0; border-bottom: 1px solid var(--grid); }
+
+#board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr)); gap: 1rem; }
+.order { display: flex; flex-direction: column; gap: .5rem; padding: 1rem; border-top-width: 12px; }
+.order[data-type="feature"] { border-top-color: var(--data); }
+.order[data-type="bugfix"] { border-top-color: var(--bugfix); }
+.order[data-type="hotfix"] { border-top-color: var(--alert); }
+.order p { overflow-wrap: anywhere; }
+.order .now { margin: 0; }
+.order button { margin-top: auto; min-height: 2.75rem; font: 700 .8125rem var(--font); color: var(--ink); background: var(--page); border: 0; cursor: pointer; }
+.order button:hover { background: var(--grid); }
+</style>
+</head>
+<body>
+<main>
+  <header class="head">
+    <div>
+      <h1 id="headline" role="status">Opening the office</h1>
+      <p id="counts" class="soft"></p>
+    </div>
+    <div id="theme">
+      <label>Palette<select class="panel"><option>Everforest</option></select></label>
+      <button id="mode" class="panel" type="button"></button>
+    </div>
+  </header>
+  <p id="offline" role="alert" hidden>The server stopped responding. Run /dashboard in Claude Code to start it again.</p>
+
+  <div id="overview">
+  <section id="room" aria-label="Open sessions">
+    <div id="wall"></div>
+    <ul id="desks"></ul>
+  </section>
+
+  <section class="section" aria-labelledby="stats-title">
+    <div class="head">
+      <h2 id="stats-title">Stats</h2>
+      <fieldset>
+        <legend class="sr">Period</legend>
+        <label><input type="radio" name="range" value="1"><span class="panel">Today</span></label>
+        <label><input type="radio" name="range" value="7" checked><span class="panel">7 days</span></label>
+        <label><input type="radio" name="range" value="30"><span class="panel">30 days</span></label>
+      </fieldset>
+    </div>
+    <div id="tiles"></div>
+    <div id="charts"></div>
+    <details id="tables"><summary>View data as tables</summary><div></div></details>
+  </section>
+  </div>
+
+  <section class="section">
+    <div class="head"><h2>Latest kickoffs</h2><p id="order-counts" class="soft"></p></div>
+    <ul id="board"></ul>
+  </section>
+</main>
+<div id="tip" hidden></div>
+<script>
+const STATES = { "needs-you": "Needs you", "your-turn": "Your turn", working: "Working", unknown: "Unknown" };
+const URGENCY = Object.keys(STATES);
+const TYPES = { feature: "Feature", bugfix: "Bugfix", hotfix: "Hotfix" };
+const $ = (id) => document.getElementById(id);
+const desks = new Map();
+let state = { sessions: [], kickoffs: [], stats: {} };
+
+function el(tag, className, ...children) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.append(...children);
+  return node;
+}
+
+function setText(node, text) {
+  if (node.textContent !== text) node.textContent = text;
+}
+
+function ago(time) {
+  const minutes = Math.max(0, Math.floor((Date.now() - new Date(time)) / 60000));
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 1440) return `${Math.floor(minutes / 60)} h ago`;
+  const days = Math.floor(minutes / 1440);
+  return `${days} ${days === 1 ? "day" : "days"} ago`;
+}
+
+function duration(ms) {
+  const minutes = Math.round(ms / 60000);
+  if (minutes < 60) return `${minutes} min`;
+  return `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ""}`;
+}
+
+const number = (value) => value.toLocaleString("en-US");
+
+/* Pixel art */
+const INK = "#2d353b";
+const SKINS = ["#f6cfa8", "#e8b088", "#c98a5e", "#94603c", "#6b4229"];
+const HAIRS = ["#2a2038", "#6b3b22", "#c9812f", "#b8412c", "#7d5ba6", "#d9d3c7"];
+const SHIRTS = ["#e69875", "#3a94c5", "#35a77c", "#df69ba", "#dfa000", "#d699b6"];
+
+function hash(text) {
+  let value = 2166136261;
+  for (const char of text) value = Math.imul(value ^ char.charCodeAt(0), 16777619);
+  return value >>> 0;
+}
+
+function brush(canvas) {
+  const context = canvas.getContext("2d");
+  return (x, y, width, height, color) => {
+    context.fillStyle = color;
+    context.fillRect(x, y, width, height);
+  };
+}
+
+const HAIRCUTS = [
+  (px, c) => { px(13, 6, 14, 5, c); px(13, 11, 2, 3, c); px(25, 11, 2, 3, c); },
+  (px, c) => { px(12, 6, 16, 5, c); px(12, 11, 3, 11, c); px(25, 11, 3, 11, c); },
+  (px, c) => { px(17, 2, 6, 4, c); px(13, 6, 14, 4, c); px(13, 10, 2, 2, c); px(25, 10, 2, 2, c); },
+  (px, c) => { px(11, 5, 18, 6, c); px(13, 3, 14, 3, c); px(11, 11, 3, 5, c); px(26, 11, 3, 5, c); },
+  (px, c) => { px(18, 2, 4, 9, c); px(16, 5, 8, 4, c); },
+  (px, c, shirt) => { px(13, 5, 14, 4, shirt); px(11, 9, 18, 2, INK); px(13, 11, 2, 3, c); px(25, 11, 2, 3, c); },
+];
+
+const PROPS = [
+  (px) => { px(5, 20, 4, 5, "#c46a3a"); px(4, 15, 2, 5, "#35a77c"); px(6, 13, 2, 7, "#83c092"); px(8, 16, 2, 4, "#35a77c"); },
+  (px) => { px(4, 22, 7, 3, "#df69ba"); px(5, 19, 6, 3, "#3a94c5"); px(4, 17, 6, 2, "#dfa000"); },
+  (px) => { px(5, 24, 5, 1, INK); px(7, 17, 1, 7, INK); px(4, 14, 7, 3, "#dfa000"); px(5, 17, 5, 1, "#fff3b8"); },
+  (px) => { px(4, 18, 7, 7, "#ffffff"); px(5, 19, 5, 1, "#5c6a72"); px(5, 21, 4, 1, "#5c6a72"); px(5, 23, 5, 1, "#5c6a72"); },
+];
+
+function bubble(px, y, color, question) {
+  px(28, y, 11, 11, INK);
+  px(29, y + 1, 9, 9, color);
+  px(29, y + 11, 3, 2, INK);
+  if (question) {
+    px(32, y + 2, 4, 1, "#fff"); px(35, y + 3, 1, 2, "#fff"); px(33, y + 5, 2, 1, "#fff"); px(33, y + 8, 1, 1, "#fff");
+  } else {
+    px(33, y + 2, 2, 5, "#fff"); px(33, y + 8, 2, 1, "#fff");
+  }
+}
+
+function drawDesk(canvas, session, frame) {
+  canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+  const px = brush(canvas);
+  const seed = hash(session.id);
+  const pick = (list, shift) => list[(seed >>> shift) % list.length];
+  const skin = pick(SKINS, 2), hair = pick(HAIRS, 6), shirt = pick(SHIRTS, 11);
+  const { state: mood } = session;
+  px(4, 36, 32, 2, "rgba(35, 42, 46, .25)");
+  px(11, 18, 18, 8, INK);
+  px(12, 19, 16, 7, shirt);
+  px(13, 6, 14, 13, INK);
+  px(14, 7, 12, 11, skin);
+  pick(HAIRCUTS, 16)(px, hair, shirt);
+  if (mood === "your-turn") {
+    px(16, 13, 3, 1, INK); px(21, 13, 3, 1, INK); px(18, 16, 4, 1, INK);
+  } else {
+    const down = mood === "working" ? 1 : 0;
+    px(16, 12 + down, 2, 2, INK); px(22, 12 + down, 2, 2, INK);
+    if (mood === "needs-you") px(19, 15, 2, 2, INK); else px(18, 16, 3, 1, INK);
+  }
+  px(2, 25, 36, 4, INK); px(3, 26, 34, 2, "#d08a4e");
+  px(3, 29, 34, 6, INK); px(4, 29, 32, 5, "#a5622f"); px(19, 29, 2, 5, "#8a4e22");
+  px(4, 34, 3, 3, INK); px(33, 34, 3, 3, INK);
+  const side = mood === "needs-you" ? 26 : 0;
+  pick(PROPS, 20)((x, ...rest) => px(x + side, ...rest));
+  if (mood === "your-turn") {
+    px(13, 24, 14, 2, "#9da9a0");
+    px(28, 19, 6, 6, INK); px(29, 20, 4, 4, "#ffffff"); px(34, 21, 2, 2, INK);
+    px(frame ? 30 : 31, 15, 1, 2, "#ffffff"); px(frame ? 31 : 30, 13, 1, 2, "#ffffff");
+    px(26, 22, 3, 3, skin);
+    return;
+  }
+  px(13, 18, 14, 8, INK); px(14, 19, 12, 6, "#9da9a0"); px(19, 21, 2, 2, "#ffffff");
+  if (mood === "needs-you") {
+    px(8, 9 + frame, 4, 12, INK); px(9, 12 + frame, 2, 9, shirt); px(8, 6 + frame, 4, 5, INK); px(9, 7 + frame, 2, 3, skin);
+    px(27, 23, 3, 3, skin);
+    bubble(px, frame, "#f85552");
+  } else {
+    const typing = mood === "working";
+    px(10, 23 - (typing && frame ? 2 : 0), 3, 3, skin);
+    px(27, 23 - (typing && !frame ? 2 : 0), 3, 3, skin);
+    if (mood === "unknown") bubble(px, 1, "#5c6a72", true);
+  }
+}
+
+function tile(width, height, draw) {
+  const canvas = Object.assign(document.createElement("canvas"), { width, height });
+  draw(brush(canvas));
+  return `url(${canvas.toDataURL()})`;
+}
+
+function themeColor(name) {
+  const probe = el("i");
+  probe.style.color = `var(--${name})`;
+  document.body.append(probe);
+  const { color } = getComputedStyle(probe);
+  probe.remove();
+  return color;
+}
+
+function decorate() {
+  const [floor, floorAlt, wall, trim, sky] = ["floor", "floor-alt", "wall", "trim", "sky"].map(themeColor);
+  $("room").style.backgroundImage = tile(16, 16, (px) => {
+    px(0, 0, 16, 16, floor);
+    px(0, 0, 8, 8, floorAlt); px(8, 8, 8, 8, floorAlt);
+    px(3, 5, 1, 1, floorAlt); px(12, 2, 1, 1, floorAlt); px(5, 12, 1, 1, floorAlt);
+  });
+  $("wall").style.backgroundImage = tile(160, 32, (px) => {
+    px(0, 0, 160, 32, wall); px(0, 25, 160, 2, trim); px(0, 27, 160, 5, INK); px(0, 28, 160, 3, "#8a4e22");
+    px(12, 4, 30, 17, INK); px(13, 5, 28, 15, sky); px(16, 8, 8, 2, "#ffffff"); px(28, 11, 9, 2, "#ffffff"); px(13, 17, 28, 3, "#5fb374"); px(26, 5, 2, 15, INK);
+    px(62, 3, 34, 24, INK); px(63, 4, 32, 22, "#a5622f"); px(64, 5, 30, 9, "#5b2f16"); px(64, 16, 30, 9, "#5b2f16");
+    ["#e69875", "#3a94c5", "#dfa000", "#35a77c", "#ffffff", "#df69ba", "#d699b6"].forEach((color, i) => {
+      px(65 + i * 3, 7 + (i % 2), 2, 7 - (i % 2), color); px(72 + i * 3, 18 + (i % 3 ? 0 : 1), 2, 7 - (i % 3 ? 0 : 1), color);
+    });
+    px(111, 6, 11, 11, INK); px(112, 7, 9, 9, "#ffffff"); px(116, 8, 1, 4, INK); px(116, 11, 3, 1, INK);
+    px(140, 20, 8, 7, "#c46a3a"); px(139, 19, 10, 2, "#dd8250"); px(143, 6, 2, 13, "#35a77c"); px(138, 9, 4, 6, "#83c092"); px(146, 8, 4, 7, "#83c092"); px(141, 4, 3, 5, "#35a77c");
+  });
+}
+
+/* Desks */
+function createDesk() {
+  const parts = {
+    node: el("li", "desk"), canvas: Object.assign(el("canvas"), { width: 40, height: 38 }), name: el("h3"), project: el("p", "soft"),
+    status: el("p", "status"), bar: el("div", "bar"), progress: el("p", "soft"), now: el("p", "now"), more: el("div", "more panel"),
+  };
+  parts.canvas.setAttribute("aria-hidden", "true");
+  parts.bar.setAttribute("aria-hidden", "true");
+  const plate = el("div", "plate panel", parts.name, parts.project, parts.status, parts.bar, parts.progress, parts.now, el("p", "toggle"));
+  parts.node.append(el("details", "", el("summary", "", parts.canvas, plate), parts.more));
+  return parts;
+}
+
+function currentLine(session) {
+  const task = session.tasks.find((item) => !item.done);
+  if (session.state === "needs-you" && session.lastAction) return `Waiting on you: ${session.lastAction}`;
+  if (task) return `Now: ${task.name}`;
+  if (session.lastPrompt) return `You asked: ${session.lastPrompt}`;
+  return session.lastAction || "";
+}
+
+function updateDesk(parts, session) {
+  parts.session = session;
+  parts.node.dataset.state = session.state;
+  setText(parts.name, session.name || "Unnamed session");
+  setText(parts.project, session.project);
+  const done = session.tasks.filter((task) => task.done).length;
+  parts.bar.hidden = !session.tasks.length;
+  parts.bar.replaceChildren(...session.tasks.map((_, i) => el("i", i < done ? "done" : "")));
+  setText(parts.progress, session.tasks.length ? `${done} of ${session.tasks.length} tasks done` : "No task list");
+  setText(parts.now, currentLine(session));
+  const more = [];
+  if (session.tasks.length) more.push(el("ul", "", ...session.tasks.map((task) => el("li", task.done ? "done" : "", task.name, el("span", "sr", task.done ? ", done" : ", pending")))));
+  if (session.lastAction) more.push(el("p", "", `Last action: ${session.lastAction}`));
+  if (session.branch) more.push(el("p", "", `Branch: ${session.branch}`));
+  more.push(el("p", "", `Work time: ${duration(session.workMs)}`));
+  parts.more.replaceChildren(...more);
+  drawDesk(parts.canvas, session, 0);
+}
+
+function renderRoom() {
+  const sessions = [...state.sessions].sort((a, b) => URGENCY.indexOf(a.state) - URGENCY.indexOf(b.state));
+  for (const id of desks.keys()) if (!sessions.some((session) => session.id === id)) desks.delete(id);
+  for (const session of sessions) {
+    if (!desks.has(session.id)) desks.set(session.id, createDesk());
+    updateDesk(desks.get(session.id), session);
+  }
+  const order = sessions.map((session) => session.id).join();
+  if ($("desks").dataset.order !== order) {
+    $("desks").dataset.order = order;
+    $("desks").replaceChildren(...sessions.map((session) => desks.get(session.id).node));
+    if (!sessions.length) $("desks").append(Object.assign(el("li", "panel", "No open sessions. Run claude in a project and it will show up here."), { id: "empty" }));
+  }
+}
+
+function renderHeadline() {
+  const count = (name) => state.sessions.filter((session) => session.state === name).length;
+  const waiting = count("needs-you"), working = count("working"), idle = count("your-turn"), unknown = count("unknown");
+  setText($("headline"),
+    waiting ? `${waiting} ${waiting === 1 ? "session needs you" : "sessions need you"}`
+      : idle && working ? `${idle} ${idle === 1 ? "session is" : "sessions are"} on your turn`
+      : idle ? "It's your turn"
+      : unknown ? "Some sessions are in an unknown state"
+      : working ? "All running without you" : "The office is empty");
+  setText($("counts"), state.sessions.length ? `${working} working, ${idle} on your turn, ${waiting} waiting for an answer${unknown ? `, ${unknown} unknown` : ""}` : "");
+  document.title = `${waiting ? `(${waiting}) ` : ""}Claude Office`;
+}
+
+function statusText({ state: mood, since }) {
+  if (!since) return STATES[mood];
+  const time = ago(since);
+  return STATES[mood] + (time.endsWith(" ago") ? ` for ${time.slice(0, -4)}` : `, ${time}`);
+}
+
+function renderTimes() {
+  for (const { session, status } of desks.values()) setText(status, statusText(session));
+  for (const node of document.querySelectorAll("[data-ago]")) setText(node, ago(node.dataset.ago));
+}
+
+/* Stats */
+const MINUTE = 60000;
+const TIME_STEPS = [10, 20, 30, 60, 120, 240, 480, 720, 960, 1440].map((minutes) => minutes * MINUTE);
+
+function ceiling(max, steps) {
+  if (steps) return steps.find((step) => step >= max) || Math.ceil(max / steps.at(-1)) * steps.at(-1);
+  const power = 10 ** Math.floor(Math.log10(Math.max(max, 1)));
+  return [2, 4, 6, 8, 10].map((factor) => factor * power).find((value) => value >= max);
+}
+
+function hoverable(node, value, label) {
+  node.onpointermove = (event) => {
+    $("tip").replaceChildren(el("b", "", value), label);
+    $("tip").hidden = false;
+    $("tip").style.left = `${Math.min(event.clientX + 12, innerWidth - $("tip").offsetWidth - 8)}px`;
+    $("tip").style.top = `${event.clientY - $("tip").offsetHeight - 10}px`;
+  };
+  node.onpointerleave = () => { $("tip").hidden = true; };
+  return node;
+}
+
+function columnChart(title, points, format, steps, labelEvery) {
+  const top = ceiling(Math.max(...points.map((point) => point.value)), steps);
+  const plot = el("div", "plot");
+  for (const part of [1, .5, 0]) {
+    const tick = el("div", "tick", el("span", "", format(top * part)));
+    tick.style.top = `${(1 - part) * 100}%`;
+    plot.append(tick);
+  }
+  plot.append(el("div", "columns", ...points.map((point) => {
+    const bar = el("i");
+    bar.style.height = `${(point.value / top) * 100}%`;
+    return hoverable(el("div", "column", bar), format(point.value), point.name);
+  })));
+  const axis = el("div", "xaxis", ...points.map((point, i) => el("span", "", i % labelEvery ? "" : point.short)));
+  plot.setAttribute("aria-hidden", "true");
+  axis.setAttribute("aria-hidden", "true");
+  return el("div", "chart panel", el("h3", "", title), plot, axis);
+}
+
+function projectChart(projects) {
+  const top = Math.max(...projects.map((project) => project.ms));
+  return el("div", "chart panel", el("h3", "", "Time by project"), el("ul", "", ...projects.map(({ name, ms }) => {
+    const bar = el("i");
+    bar.style.width = `${(ms / top) * 60}%`;
+    return el("li", "row", el("span", "", name), el("div", "", bar, duration(ms)));
+  })));
+}
+
+function table(title, rows) {
+  const body = el("tbody", "", ...rows.map(([name, value]) => {
+    const head = el("th", "", name);
+    head.scope = "row";
+    return el("tr", "", head, el("td", "", value));
+  }));
+  return el("table", "", el("caption", "", title), body);
+}
+
+function renderStats() {
+  const range = document.querySelector("[name=range]:checked").value;
+  const stats = state.stats[range];
+  if (!stats) return;
+  const key = range + JSON.stringify(stats);
+  if ($("charts").dataset.key === key) return;
+  $("charts").dataset.key = key;
+  $("tip").hidden = true;
+
+  const stat = (label, value, note = "") => el("div", "tile panel", label, el("strong", "", value), el("span", "soft", note));
+  $("tiles").replaceChildren(
+    stat("Sessions", number(stats.sessions), "active in this period"),
+    stat("Work time", duration(stats.ms), "all turns added up"),
+    stat("Estimated cost", `US$${stats.cost.toFixed(2)}`, "open sessions not included"),
+    stat("Lines of code", `+${number(stats.added)} −${number(stats.removed)}`, "open sessions not included"),
+  );
+
+  const days = stats.days.map(({ day, ms }) => {
+    const date = new Date(`${day}T00:00`);
+    return { value: ms, short: date.toLocaleDateString("en-US", { day: "numeric", month: "short" }), name: date.toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" }) };
+  });
+  const hours = stats.hours.map((value, hour) => ({ value, short: `${hour} h`, name: `${hour}:00 to ${hour}:59` }));
+  const projects = stats.projects.slice(0, 6);
+  const rest = stats.projects.slice(6).reduce((sum, project) => sum + project.ms, 0);
+  if (rest) projects.push({ name: "Other", ms: rest });
+
+  const charts = [];
+  if (stats.ms && days.length > 1) charts.push(columnChart("Work time by day", days, duration, TIME_STEPS, days.length > 7 ? 7 : 2));
+  if (stats.hours.some(Boolean)) charts.push(columnChart("Claude replies by hour", hours, number, null, 4));
+  if (projects.length) charts.push(projectChart(projects));
+  $("charts").replaceChildren(...(charts.length ? charts : [el("p", "chart panel", "No activity in this period.")]));
+  $("tables").hidden = !charts.length;
+  $("tables").lastElementChild.replaceChildren(
+    table("Time by day", days.map((day) => [day.name, duration(day.value)])),
+    table("Replies by hour", hours.filter((hour) => hour.value).map((hour) => [hour.name, number(hour.value)])),
+    table("Time by project", stats.projects.map((project) => [project.name, duration(project.ms)])),
+  );
+}
+
+/* Kickoffs */
+function order(kickoff) {
+  const node = el("li", "order panel");
+  node.dataset.type = kickoff.type || "";
+  const time = el("span", "", ago(kickoff.at));
+  time.dataset.ago = kickoff.at;
+  node.append(el("p", "soft", el("strong", "", TYPES[kickoff.type] || "No type"), ` in ${kickoff.project}, `, time));
+  node.append(el("h3", "", kickoff.title || kickoff.summary || "Kickoff without a description"));
+  if (kickoff.title && kickoff.summary) node.append(el("p", "now", kickoff.summary));
+  if (kickoff.ticket) node.append(el("p", "", "Ticket ", el("strong", "", kickoff.ticket)));
+  if (kickoff.branch) node.append(el("p", "soft", `Branch ${kickoff.branch}`));
+  if (kickoff.pr?.url?.startsWith("https://")) {
+    const link = el("a", "", `Pull request ${kickoff.pr.number}`);
+    Object.assign(link, { href: kickoff.pr.url, target: "_blank", rel: "noreferrer" });
+    node.append(el("p", "", link));
+  }
+  if (kickoff.tasks.length) node.append(el("p", "soft", `${kickoff.tasks.filter((task) => task.done).length} of ${kickoff.tasks.length} tasks done`));
+  if (!kickoff.resume) return node;
+  const button = el("button", "", "Copy resume command");
+  button.type = "button";
+  button.onclick = async () => {
+    await navigator.clipboard.writeText(kickoff.resume);
+    button.textContent = "Command copied";
+    setTimeout(() => { button.textContent = "Copy resume command"; }, 2000);
+  };
+  node.append(button);
+  return node;
+}
+
+function renderOrders() {
+  const key = JSON.stringify(state.kickoffs);
+  if ($("board").dataset.key === key) return;
+  $("board").dataset.key = key;
+  $("board").replaceChildren(...state.kickoffs.map(order));
+  const groups = Map.groupBy(state.kickoffs, (kickoff) => TYPES[kickoff.type] || "No type");
+  $("order-counts").textContent = [...groups].map(([type, list]) => `${type}: ${list.length}`).join(", ")
+    || "No kickoffs yet. Start one with /kickoff.";
+}
+
+const systemDark = matchMedia("(prefers-color-scheme: dark)");
+const systemMode = () => (systemDark.matches ? "dark" : "light");
+const currentMode = () => localStorage.getItem("mode") || systemMode();
+
+function applyMode() {
+  document.documentElement.style.colorScheme = currentMode();
+  $("mode").textContent = currentMode() === "dark" ? "Light mode" : "Dark mode";
+  decorate();
+}
+$("mode").onclick = () => {
+  const next = currentMode() === "dark" ? "light" : "dark";
+  // Back on the system's mode, follow the system again.
+  if (next === systemMode()) localStorage.removeItem("mode");
+  else localStorage.setItem("mode", next);
+  applyMode();
+};
+systemDark.onchange = applyMode;
+applyMode();
+for (const input of document.querySelectorAll("[name=range]")) input.onchange = renderStats;
+// shortcut: browsers allow about six of these per host, share one across tabs if more are ever kept open.
+const events = new EventSource("/events");
+events.onmessage = (event) => {
+  state = JSON.parse(event.data);
+  renderRoom();
+  renderHeadline();
+  renderStats();
+  renderOrders();
+  renderTimes();
+};
+function setOffline(offline) {
+  $("offline").hidden = !offline;
+  document.body.classList.toggle("offline", offline);
+}
+events.onopen = () => setOffline(false);
+events.onerror = () => setOffline(true);
+setInterval(renderTimes, 30000);
+
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+let frame = 0;
+setInterval(() => {
+  if (still.matches || document.hidden) return;
+  frame = 1 - frame;
+  for (const { canvas, session } of desks.values()) drawDesk(canvas, session, frame);
+}, 450);
+</script>
+</body>
+</html>

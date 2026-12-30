@@ -19,6 +19,7 @@ Está pensada para trabajar en español, sobre todo en proyectos Django con Post
 | `/pr-description` | Redacta la descripción de un PR. |
 | `/release-description` | Redacta la descripción de un PR de release (`dev` → `main`). |
 | `/explain-query` | Analiza el plan de ejecución de una vista, un queryset o un SQL y propone mejoras. |
+| `/dashboard` | Abre en el browser una [oficina con tus sesiones](#dashboard-de-sesiones), estadísticas y los últimos kickoffs. |
 | `plain-writing` | Evita que reportes y tickets suenen a texto generado por IA. |
 
 ### Automatización y reglas
@@ -63,8 +64,8 @@ El detalle de cada fase y sus diagramas están en **[docs/flow.md](docs/flow.md)
 
 | Herramienta | Para qué |
 |-------------|----------|
-| `git` y `jq` | Línea de estado (opcional) y hook de ruff (`jq`). |
-| `python3` (3.8+) | Instalador y hook de Atlassian. |
+| `git` (2.31+) y `jq` | Línea de estado (opcional), `/dashboard` (`git`) y hook de ruff (`jq`). |
+| `python3` (3.8+) | Instalador, hook de Atlassian y `/dashboard`. |
 | `gh` con sesión iniciada | Publicar y consultar PRs desde `/flow`. |
 | `uv` | `/finish` y los worktrees de `/kickoff`, en proyectos que lo usen. |
 | `ruff` | Hook de formato: usa el del `.venv` del proyecto o el global. Sin él, no hace nada. |
@@ -144,8 +145,9 @@ La segunda es si quieres la [línea de estado](#línea-de-estado). Viene activad
 ├── hooks/           # scripts que corren en eventos de Claude Code
 ├── rules/           # reglas por tipo de archivo
 ├── skills/          # skills propios
+├── dashboard/       # servidor y página de /dashboard
 ├── docs/            # guía de /flow y diagramas
-└── tests/           # pruebas del instalador, los hooks y la línea de estado
+└── tests/           # pruebas del instalador, los hooks, la línea de estado y el dashboard
 ```
 
 El `.gitignore` es una lista blanca: ignora todo salvo lo anterior. Historial, sesiones, caches, plugins descargados, memoria por proyecto, credenciales y los skills sincronizados desde claude.ai (`skills/synced/`) quedan fuera.
@@ -155,6 +157,19 @@ Para correr las pruebas:
 ```sh
 cd ~/.claude && python3 -m unittest discover tests
 ```
+
+## Dashboard de sesiones
+
+`/dashboard` levanta un servidor local en `http://127.0.0.1:4747` y abre el browser. Cada sesión abierta es un personaje en su escritorio, primero quien te necesita:
+
+- **Needs you:** espera un permiso o una respuesta. El título de la pestaña lleva la cuenta.
+- **Your turn:** terminó y espera tu siguiente mensaje.
+- **Working:** sigue en marcha.
+- **Unknown:** Claude Code escribió un estado que el dashboard no conoce.
+
+Cada escritorio muestra el avance de las tareas de la rama (`.scratch/tasks/`); al hacer clic salen la lista, la rama y el tiempo de trabajo. Después van las estadísticas de hoy, 7 o 30 días (al lado de la oficina en pantallas anchas) y los últimos 5 kickoffs con su tipo, ticket, rama y PR. El costo es el estimado de Claude Code, que lo guarda, igual que las líneas, al cerrar cada sesión. La paleta es Everforest, con un botón para cambiar entre claro y oscuro; al inicio sigue al sistema.
+
+Es de solo lectura, no usa dependencias y se apaga al cerrar la sesión que lo levantó. Lee archivos internos de Claude Code (`sessions/` y `projects/`), cuyo formato puede cambiar entre versiones.
 
 ## Línea de estado
 
