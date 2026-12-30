@@ -78,7 +78,7 @@ Resume en pocas líneas: ticket (clave + link), rama creada, ruta del worktree s
 
 Deja escritos los pasos 6 y 7 como tareas del plan, con la rama base: en el spec de `.scratch/` si existe; si no, en la lista de tareas de la sesión o en este resumen. Así no se pierde si la sesión se alarga.
 
-**Lista de tareas visible.** Crea en el checkout principal (no en el worktree) `.scratch/tasks/<rama con / cambiada por ->.md`; la línea de estado la muestra. Si `git check-ignore -q` dice que git no ignora ese archivo, agrega `.scratch/tasks/` a `info/exclude` del directorio git común (`git rev-parse --path-format=absolute --git-common-dir`), sin tocar el `.gitignore` del repo. Si el archivo ya existe, consérvalo y agrega solo lo que falte. Una línea `- [ ] <tarea>` por criterio de aceptación, en el orden de implementación, y al final `Lint y tests`, `explain-query` (solo si aplica) y `Review`. Nombres de hasta 28 caracteres; el criterio completo queda en el plan.
+**Lista de tareas visible.** Crea en el checkout principal (no en el worktree) `.scratch/tasks/<rama con / cambiada por ->.md`; la línea de estado la muestra. Si `git check-ignore -q` dice que git no ignora ese archivo, agrega `.scratch/tasks/` a `info/exclude` del directorio git común (`git rev-parse --path-format=absolute --git-common-dir`), sin tocar el `.gitignore` del repo. Si el archivo ya existe, consérvalo y agrega solo lo que falte. Una línea `- [ ] <tarea>` por criterio de aceptación, en el orden de implementación, y al final `Lint and tests`, `explain-query` (solo si aplica) y `Review`. Nombres en inglés, de hasta 28 caracteres; el criterio completo queda en el plan.
 
 ## 6. Implementación
 
