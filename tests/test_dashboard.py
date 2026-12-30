@@ -122,6 +122,28 @@ class OfficeTest(DashboardTest):
         self.add_transcript("s1", {"type": "assistant", "message": {"content": [ask]}})
         self.assertEqual(self.sessions()[0]["lastAction"], "Ship it?")
 
+    def test_last_prompt_does_not_wait_for_its_own_record(self):
+        self.add_session()
+
+        def typed(content, kind="human"):
+            return {"type": "user", "origin": {"kind": kind}, "message": {"content": content}}
+
+        pasted = 'why? <pasted_content id="a1">\nTypeError\n</pasted_content id="a1">'
+        command = "<command-message>flow</command-message>\n<command-name>/other</command-name>"
+        for record, expected in (
+            ({"type": "last-prompt", "lastPrompt": "fix the cart"}, "fix the cart"),
+            (typed("explain it"), "explain it"),
+            (typed([{"type": "text", "text": "like this"}, {"type": "image"}]), "like this"),
+            (typed("<task-notification>done</task-notification>", "task-notification"), "like this"),
+            ({**typed("[Image: source: /x.png]"), "isMeta": True}, "like this"),
+            (typed(command), "like this"),
+            ({"type": "last-prompt", "lastPrompt": "/other"}, "/other"),
+            (typed(pasted), "why? \nTypeError"),
+        ):
+            with self.subTest(record=record):
+                self.add_transcript("s1", record)
+                self.assertEqual(self.sessions()[0]["lastPrompt"], expected)
+
     def add_agent(self, name, folder="demo", minutes_ago=0, **meta):
         agents = self.home / "projects" / folder / "s1" / "subagents"
         agents.mkdir(parents=True, exist_ok=True)

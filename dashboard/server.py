@@ -42,6 +42,7 @@ COMMAND = re.compile(
     re.DOTALL,
 )
 
+PASTED = re.compile(r"</?pasted_content[^>]*>")
 STOPPED = re.compile(
     r"<task-id>(\w+)</task-id>(?:(?!<status>).)*<status>(?:killed|stopped|failed)</status>",
     re.DOTALL,
@@ -282,6 +283,11 @@ class Transcript:
             command = COMMAND.match(block["text"])
             if command:
                 self.read_command(command[1], command[2] or "", record)
+            elif (record.get("origin") or {}).get("kind") == "human" and not block[
+                "text"
+            ].startswith("<command-"):
+                # Claude Code does not write a "last-prompt" record for every message.
+                self.last_prompt = PASTED.sub("", block["text"]).strip()
 
     @property
     def ticket(self):
