@@ -63,6 +63,46 @@ class StatuslineTest(unittest.TestCase):
                 self.assertIn(f"\x1b[22;{ctx}mctx ", out)
                 self.assertIn(f"\x1b[22;{five}m5h ", out)
 
+    def tasks(self, text, cwd=None):
+        path = self.repo / ".scratch/tasks/feature-x.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        return render(cwd=str(cwd or self.repo))[1:]
+
+    def test_tasks_show_last_done_current_and_next(self):
+        for done, expected in [
+            (0, "tasks ────────── 0/5 · ▶ A · ○ B · ○ C"),
+            (2, "tasks ━━━━────── 2/5 · ✔ B · ▶ C · ○ D"),
+            (4, "tasks ━━━━━━━━── 4/5 · ✔ C · ✔ D · ▶ E"),
+            (5, "tasks ━━━━━━━━━━ 5/5 · ✔ C · ✔ D · ✔ E"),
+        ]:
+            with self.subTest(done=done):
+                text = "# Plan\n" + "".join(f"- [{'x' if i < done else ' '}] {t}\n" for i, t in enumerate("ABCDE"))
+                self.assertEqual(self.tasks(text), [expected])
+
+    def test_tasks_colors_ignore_meter_thresholds(self):
+        self.tasks("- [x] A\n" * 9 + "- [ ] B\n")
+        out = render_raw(cwd=str(self.repo))
+        for expected in ("\x1b[22;32mtasks ", "\x1b[22;90m✔ A", "\x1b[22;33m▶ B"):
+            self.assertIn(expected, out)
+        self.tasks("- [ ] A\n- [ ] B\n")
+        self.assertIn("\x1b[22;39m○ B", render_raw(cwd=str(self.repo)))
+
+    def test_tasks_edge_cases(self):
+        self.assertEqual(self.tasks("# Plan\n"), [])
+        self.assertEqual(self.tasks("- [ ] Única"), ["tasks ────────── 0/1 · ▶ Única"])
+        self.assertEqual(self.tasks("- [ ] " + "ñ" * 29), ["tasks ────────── 0/1 · ▶ " + "ñ" * 27 + "…"])
+        self.assertEqual(self.tasks("- [ ] " + "ñ" * 28), ["tasks ────────── 0/1 · ▶ " + "ñ" * 28])
+
+    def test_worktree_reads_tasks_from_main_checkout(self):
+        git = ["git", "-C", str(self.repo), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
+        subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "init"], check=True)
+        subprocess.run([*git, "checkout", "-q", "-b", "dev"], check=True)
+        tree = self.repo.parent / "tree"
+        subprocess.run([*git, "worktree", "add", "-q", str(tree), "feature/x"], check=True)
+        self.assertEqual(self.tasks("- [ ] A", cwd=tree), ["tasks ────────── 0/1 · ▶ A"])
+        self.assertEqual(render(cwd=str(self.repo))[1:], [])
+
     def test_missing_fields_leave_no_dangling_separators(self):
         lines = render(cwd=str(self.repo.parent), cost={"total_duration_ms": 3605000})
         self.assertEqual(lines, [f"[{self.repo.parent.name}] · 1h 0m 5s"])

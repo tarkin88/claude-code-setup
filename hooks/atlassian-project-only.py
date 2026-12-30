@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""PreToolUse: el MCP de Atlassian solo puede operar sobre el proyecto de jira.json (lo escribe install.py).
+"""PreToolUse: el MCP de Atlassian lee cualquier proyecto de Jira, pero solo escribe en el de jira.json (lo escribe install.py).
 
-Default deny: solo pasan las operaciones de REQUIRED (y las lecturas del board), con su ticket o proyecto en ese proyecto.
-Las JQL se reescriben a `project = "<clave>" AND (...)`. Confluence y demás productos quedan bloqueados.
+Default deny: solo pasan las lecturas de READS (y las de boards) y las escrituras de REQUIRED, con su ticket o proyecto
+en ese proyecto. Confluence y demás productos quedan bloqueados.
 """
 import json
 import re
@@ -12,44 +12,21 @@ from pathlib import Path
 CONFIG = Path(__file__).resolve().parent.parent / "jira.json"
 ALWAYS_ALLOWED = {"getAccessibleAtlassianResources", "atlassianUserInfo", "discover"}
 EXECUTE = {"executeRead", "executeWrite", "executeDestructive"}
-SEARCH = "searchJiraIssuesUsingJql"
-# Operación -> campos obligatorios que la atan al proyecto.
+READS = {"searchJiraIssuesUsingJql", "getJiraIssue", "listJiraIssueComments", "listJiraIssueTransitions"}
+# Escritura -> campos obligatorios que la atan al proyecto.
 REQUIRED = {
-    SEARCH: ("jql",),
     "createJiraIssue": ("projectKey",),
     "createJiraIssueLink": ("inwardIssue", "outwardIssue"),
-    "getJiraIssue": ("issueIdOrKey",),
     "editJiraIssue": ("issueIdOrKey",),
     "transitionJiraIssue": ("issueIdOrKey",),
     "addOrEditJiraIssueComment": ("issueIdOrKey",),
-    "listJiraIssueComments": ("issueIdOrKey",),
-    "listJiraIssueTransitions": ("issueIdOrKey",),
 }
 ISSUE_FIELDS = {"issueIdOrKey", "inwardIssue", "outwardIssue", "parent", "rankBeforeIssue", "rankAfterIssue"}
 PROJECT_FIELDS = {"project", "projectKey", "projectId", "projectIdOrKey", "projectKeyOrId", "projectKeys"}
-BOARD_FIELDS = {"boardId", "rapidViewId"}
+# Nombres visibles (inglés y español) con que una entrada de `fields` puede apuntar a otro ticket o proyecto.
+ISSUE_NAMES = {"parent", "parent link", "epic link", "principal"}
+PROJECT_NAMES = {"project", "proyecto"}
 ISSUE_KEY = re.compile(r"([A-Z][A-Z0-9_]+)-[0-9]+")
-ORDER_BY = re.compile(r"\border\s+by\b", re.I)
-QUOTED = re.compile(r""""(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""", re.S)
-
-
-def scope_jql(jql, project):
-    """Devuelve la JQL limitada al proyecto, o None si podría salirse del paréntesis que la encierra."""
-    masked = QUOTED.sub(lambda m: "~" * len(m[0]), jql)
-    if re.search(r"""["'\\]""", masked):
-        return None
-    order = ORDER_BY.search(masked)
-    end = order.start() if order else len(jql)
-    depth = 0
-    for char in masked[:end]:
-        depth += (char == "(") - (char == ")")
-        if depth < 0:
-            return None
-    if depth:
-        return None
-    where = jql[:end].strip()
-    scoped = f'project = "{project}" AND ({where})' if where else f'project = "{project}"'
-    return f"{scoped} {jql[end:]}" if order else scoped
 
 
 def decide(event):
@@ -57,20 +34,19 @@ def decide(event):
     if tool in ALWAYS_ALLOWED:
         return None, None
     try:
-        config = json.loads(CONFIG.read_text(encoding="utf-8"))
-        project = config["project"]
+        project = json.loads(CONFIG.read_text(encoding="utf-8"))["project"]
     except (OSError, ValueError, KeyError):
         return "deny", "Jira no está configurado: el usuario debe correr ~/.claude/install.py."
     tool_input = event["tool_input"]
     operation = tool_input.get("name") if tool in EXECUTE else tool
     args = tool_input.get("inputs") if tool in EXECUTE else tool_input
+    if tool in READS or tool == "executeRead" and (operation in READS or "JiraBoard" in str(operation)):
+        return "allow", None
     required = REQUIRED.get(operation)
-    if tool == "executeRead" and "JiraBoard" in str(operation):
-        required = ("boardId",)
     if not required:
-        return "deny", f"Atlassian MCP restringido a {project}: la operación {operation} no está permitida."
+        return "deny", f"Atlassian MCP: la operación {operation} no está permitida (lectura de Jira, y escritura solo en {project})."
     if not isinstance(args, dict) or any(not isinstance(args.get(f), (str, int)) for f in required):
-        return "deny", f"Atlassian MCP restringido a {project}: {operation} necesita {', '.join(required)}."
+        return "deny", f"Atlassian MCP solo escribe en {project}: {operation} necesita {', '.join(required)}."
     bad = []
 
     def check(value, ok):
@@ -82,17 +58,26 @@ def decide(event):
         match = ISSUE_KEY.fullmatch(value)
         return bool(match) and match[1] == project
 
+    def visit(field, value):
+        name = str(field).strip().lower()
+        if field in ISSUE_FIELDS or name in ISSUE_NAMES:
+            check(value, own_issue)
+        elif field in PROJECT_FIELDS or name in PROJECT_NAMES:
+            check(value, lambda v: v == project)
+        elif name not in {"labels", "etiquetas"}:  # una etiqueta como UTF-8 parece una clave de ticket
+            walk(value)
+
     def walk(node):
         if isinstance(node, dict):
+            if "value" in node and "query" in node:  # texto libre: no se sabe qué campo elegirá Jira
+                bad.append(f"query: {node['query']}")
+            selectors = [node[s] for s in ("name", "id", "key") if s in node] if "value" in node else []
+            for selector in selectors:
+                if node["value"] is not None:  # null vacía el campo
+                    visit(selector, node["value"])
             for k, v in node.items():
-                if k in ISSUE_FIELDS:
-                    check(v, own_issue)
-                elif k in PROJECT_FIELDS:
-                    check(v, lambda value: value == project)
-                elif k in BOARD_FIELDS:
-                    check(v, lambda value: value == str(config.get("board")))
-                elif k != "labels":  # una etiqueta como UTF-8 parece una clave de ticket
-                    walk(v)
+                if not (selectors and k == "value"):
+                    visit(k, v)
         elif isinstance(node, list):
             for v in node:
                 walk(v)
@@ -101,15 +86,8 @@ def decide(event):
 
     walk(tool_input)
     if bad:
-        return "deny", f"Atlassian MCP restringido a {project}; se intentó usar: {', '.join(bad)}"
-    if operation != SEARCH:
-        return None, None
-
-    jql = scope_jql(str(args["jql"]), project)
-    if jql is None:
-        return "deny", "JQL rechazada: revisa que los paréntesis y las comillas estén balanceados."
-    args = {**args, "jql": jql}
-    return "allow", None, ({**tool_input, "inputs": args} if tool in EXECUTE else args)
+        return "deny", f"Atlassian MCP solo escribe en {project}; se intentó usar: {', '.join(bad)}"
+    return None, None
 
 
 def main():
@@ -117,14 +95,12 @@ def main():
         result = decide(json.load(sys.stdin))
     except Exception as error:  # un hook que truena no bloquea: Claude Code dejaría pasar la llamada
         result = "deny", f"El filtro de Atlassian falló ({type(error).__name__}); revisa ~/.claude/jira.json."
-    decision, reason = result[0], result[1]
+    decision, reason = result
     if decision is None:
         return
     out = {"hookEventName": "PreToolUse", "permissionDecision": decision}
     if reason:
         out["permissionDecisionReason"] = reason
-    if len(result) > 2:
-        out["updatedInput"] = result[2]
     print(json.dumps({"hookSpecificOutput": out}))
 
 

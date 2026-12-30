@@ -28,10 +28,10 @@ Está pensada para trabajar en español, sobre todo en proyectos Django con Post
 | Subagente `django-reviewer` | Revisa migraciones, ORM, complejidad y estilo, sin modificar archivos. |
 | Subagente `security-auditor` | Busca IDOR, campos expuestos, permisos omitidos e inyección SQL, sin modificar archivos. |
 | Hook `scratch-status.sh` | Al iniciar sesión o tras `/clear`, lista los tickets abiertos en `.scratch/`. |
-| Hook `atlassian-project-only.py` | Limita el MCP de Atlassian a un solo proyecto de Jira. |
+| Hook `atlassian-project-only.py` | Deja leer cualquier proyecto de Jira con el MCP de Atlassian, pero escribir solo en el tuyo. |
 | Hook `ruff-format.sh` | Corrige y formatea cada `.py` que edita Claude, si el proyecto configura ruff. |
 | Reglas de pytest, SQL y migraciones | Se aplican al trabajar con archivos `*.py`, `*.sql` y `**/migrations/*.py`. |
-| [Línea de estado](#línea-de-estado) | Muestra directorio, rama de git, modelo, esfuerzo, contexto, uso de 5 h y duración (opcional). |
+| [Línea de estado](#línea-de-estado) | Muestra directorio, rama de git, modelo, esfuerzo, contexto, uso de 5 h, duración y avance de las tareas de `/kickoff` (opcional). |
 
 ### Plugins habilitados
 
@@ -102,7 +102,7 @@ Si no existe `settings.json`, lo crea a partir de `settings.example.json`. Si ya
 
 Después hace dos preguntas, y puedes correrlo otra vez para cambiar las respuestas. La primera es si usarás Jira:
 
-- **Con Jira:** pide la clave del board (`PROJ` en `PROJ-145`) y, opcional, su ID numérico. Los guarda en `jira.json`, que no se versiona.
+- **Con Jira:** pide la clave del board (`PROJ` en `PROJ-145`), el único donde Claude podrá escribir. La guarda en `jira.json`, que no se versiona.
 - **Sin Jira:** quita el hook de Atlassian en `settings.json`. Si ya habías conectado el servidor, quítalo con `claude mcp remove --scope user atlassian`.
 
 La segunda es si quieres la [línea de estado](#línea-de-estado). Viene activada: Enter la acepta y `n` la omite. Si ya usas otra, Enter conserva la tuya.
@@ -162,6 +162,7 @@ cd ~/.claude && python3 -m unittest discover tests
 
 - Junto a la rama, `*` indica cambios sin commitear y `(W)` que estás en un worktree.
 - Las barras de contexto y de uso de 5 h pasan a amarillo desde 70% y a rojo desde 90%.
+- Si la rama tiene tareas de `/kickoff`, una segunda línea muestra el avance con la última hecha, la actual y la siguiente: `tasks ━━━━────── 2/5 · ✔ … · ▶ … · ○ …`. Salen de `.scratch/tasks/<rama>.md`, con `/` cambiada por `-`.
 - Los colores salen del tema de tu terminal, así que pueden variar respecto a la imagen.
 
 Para quitarla o volver a ponerla, corre `~/.claude/install.py`.

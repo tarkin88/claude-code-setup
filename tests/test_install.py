@@ -33,29 +33,33 @@ class InstallTest(unittest.TestCase):
         )
         return json.loads(run.stdout)["hookSpecificOutput"] if run.stdout else None
 
-    def test_board_scopes_hook(self):
-        self.assertEqual(self.install("quizá\ns\nmi board\nabc\n77\n\n").returncode, 0)
-        self.assertIsNone(self.hook("getJiraIssue", {"issueIdOrKey": "ABC-1"}))
-        self.assertIsNone(self.hook("executeRead", {"name": "getJiraBoardConfig", "inputs": {"boardId": 77}}))
-        self.assertEqual(self.hook("getJiraIssue", {"issueIdOrKey": "PROJ-1"})["permissionDecision"], "deny")
-        jql = self.hook("searchJiraIssuesUsingJql", {"jql": "status = Done ORDER BY created"})["updatedInput"]["jql"]
-        self.assertEqual(jql, 'project = "ABC" AND (status = Done) ORDER BY created')
+    def test_reads_any_project(self):
+        self.assertEqual(self.install("quizá\ns\nmi board\nabc\n\n").returncode, 0)
+        for tool, tool_input in [
+            ("getJiraIssue", {"issueIdOrKey": "OTRO-1"}),
+            ("listJiraIssueComments", {"issueIdOrKey": "OTRO-1"}),
+            ("searchJiraIssuesUsingJql", {"jql": "project = OTRO"}),
+            ("executeRead", {"name": "listJiraIssueTransitions", "inputs": {"issueIdOrKey": "OTRO-1"}}),
+            ("executeRead", {"name": "getJiraBoardConfig", "inputs": {"boardId": 77}}),
+        ]:
+            with self.subTest(tool=tool):
+                self.assertEqual(self.hook(tool, tool_input), {"hookEventName": "PreToolUse", "permissionDecision": "allow"})
 
     def test_without_jira_and_back(self):
-        self.install("s\nABC\n\n\n")
+        self.install("s\nABC\n\n")
         with_jira = self.settings()
         without_jira = self.install("n\n\n")
         self.assertEqual(without_jira.returncode, 0)
         self.assertIn("dbhub.toml", without_jira.stdout)
         self.assertNotIn(HOOK, self.settings())
         self.assertFalse((self.root / "jira.json").exists())
-        self.install("s\nABC\n\n\n")
+        self.install("s\nABC\n\n")
         self.assertEqual(self.settings(), with_jira)
 
     def test_hook_covers_server_and_replaces_old_matcher(self):
         old = {"matcher": "mcp__otro__.*", "hooks": [{"type": "command", "command": f"~/.claude/{HOOK}"}]}
         (self.root / "settings.json").write_text(json.dumps({"hooks": {"PreToolUse": [old]}}), encoding="utf-8")
-        self.assertIn("claude mcp add", self.install("s\nABC\n\n\n").stdout)
+        self.assertIn("claude mcp add", self.install("s\nABC\n\n").stdout)
         settings = json.loads(self.settings())
         [entry] = settings["hooks"]["PreToolUse"]
         example = json.loads((REPO / "settings.example.json").read_text(encoding="utf-8"))
@@ -92,37 +96,44 @@ class InstallTest(unittest.TestCase):
                 self.assertEqual(self.install(f"n\n{answer}\n").returncode, 0)
                 self.assertEqual(json.loads(self.settings())["statusLine"]["command"], expected)
 
-    def test_jql_stays_inside_project(self):
-        self.install("s\nABC\n\n\n")
-        for jql, expected in [
-            ("", 'project = "ABC"'),
-            ("ORDER BY created", 'project = "ABC" ORDER BY created'),
-            ("(a = 1 OR b = 2) AND c = 3", 'project = "ABC" AND ((a = 1 OR b = 2) AND c = 3)'),
-            ('summary ~ "fix) order by date" order by key', 'project = "ABC" AND (summary ~ "fix) order by date") order by key'),
-            (r'summary ~ "a \") b"', r'project = "ABC" AND (summary ~ "a \") b")'),
+    def test_fields_entries_stay_in_project(self):
+        self.install("s\nABC\n\n")
+        for entry, allowed in [
+            ({"name": "Parent", "value": "ABC-1"}, True),
+            ({"name": "Parent", "value": {"key": "ABC-1"}}, True),
+            ({"name": "Parent", "value": None}, True),
+            ({"name": "Project", "value": "ABC"}, True),
+            ({"name": "Story Points", "value": 3}, True),
+            ({"name": "Team", "value": {"name": "squad-1"}}, True),
+            ({"id": "labels", "value": ["UTF-8"]}, True),
+            ({"name": "Parent", "value": "otro-1"}, False),
+            ({"id": "parent", "value": "10023"}, False),
+            ({"key": "parent", "value": {"key": "otro-1"}}, False),
+            ({"name": "Epic Link", "value": "otro-1"}, False),
+            ({"name": "Principal", "value": "10023"}, False),
+            ({"name": "Project", "value": "OTRO"}, False),
+            ({"name": "Proyecto", "value": {"id": "10001"}}, False),
+            ({"name": "Notas", "value": "OTRO-1"}, False),
+            ({"query": "ticket padre", "value": "otro-1"}, False),
         ]:
-            with self.subTest(jql=jql):
-                self.assertEqual(self.hook("searchJiraIssuesUsingJql", {"jql": jql})["updatedInput"]["jql"], expected)
-                nested = self.hook("executeRead", {"name": "searchJiraIssuesUsingJql", "inputs": {"jql": jql}})
-                self.assertEqual(nested["updatedInput"]["inputs"]["jql"], expected)
-        for jql in [
-            "status = Done) OR (project = OTRO",
-            "(status = Done",
-            "(status = Done ORDER BY created)",
-            'summary ~ "x order by y) OR (project = OTRO',
-            r'summary ~ a\") OR (project = OTRO AND summary ~ b\"',
-        ]:
-            with self.subTest(jql=jql):
-                self.assertEqual(self.hook("searchJiraIssuesUsingJql", {"jql": jql})["permissionDecision"], "deny")
+            for tool, base in [
+                ("editJiraIssue", {"issueIdOrKey": "ABC-1"}),
+                ("transitionJiraIssue", {"issueIdOrKey": "ABC-1"}),
+                ("createJiraIssue", {"projectKey": "ABC", "summary": "x"}),
+            ]:
+                args = {**base, "fields": [entry]}
+                for name, tool_input in [(tool, args), ("executeWrite", {"name": tool, "inputs": args})]:
+                    with self.subTest(tool=tool, via=name, entry=entry):
+                        out = self.hook(name, tool_input)
+                        self.assertEqual(out and out["permissionDecision"], None if allowed else "deny")
 
-    def test_only_known_operations_on_own_issues(self):
-        self.install("s\nABC\n\n\n")
+    def test_writes_only_on_own_issues(self):
+        self.install("s\nABC\n\n")
         link = {"linkType": "Blocks", "inwardIssue": "ABC-1"}
         for tool, tool_input in [
             ("editJiraIssue", {"issueIdOrKey": "ABC-1", "labels": ["UTF-8"]}),
             ("createJiraIssue", {"projectKey": "ABC", "summary": "x", "parent": "ABC-1"}),
             ("addOrEditJiraIssueComment", {"issueIdOrKey": "ABC-1", "commentBody": "ver OTRO-2"}),
-            ("executeRead", {"name": "listJiraIssueTransitions", "inputs": {"issueIdOrKey": "ABC-1"}}),
             ("executeWrite", {"name": "createJiraIssueLink", "inputs": {**link, "outwardIssue": "ABC-2"}}),
         ]:
             with self.subTest(allowed=tool):
@@ -134,6 +145,14 @@ class InstallTest(unittest.TestCase):
             ("executeWrite", {"name": "createJiraIssueLink", "inputs": {**link, "outwardIssue": "otro-2"}}),
             ("createJiraIssue", {"projectKey": "ABC", "summary": "x", "parent": "otro-1"}),
             ("editJiraIssue", {"summary": "ABC-1"}),
+            ("editJiraIssue", {"issueIdOrKey": "OTRO-1"}),
+            ("transitionJiraIssue", {"issueIdOrKey": "OTRO-1"}),
+            ("addOrEditJiraIssueComment", {"issueIdOrKey": "OTRO-1", "commentBody": "x"}),
+            ("createJiraIssue", {"projectKey": "OTRO", "summary": "x"}),
+            ("executeWrite", {"name": "editJiraIssue", "inputs": {"issueIdOrKey": "OTRO-1"}}),
+            ("executeRead", {"name": "editJiraIssue", "inputs": {"issueIdOrKey": "OTRO-1"}}),
+            ("executeWrite", {"name": "updateJiraBoard", "inputs": {"boardId": 77}}),
+            ("executeDestructive", {"name": "deleteJiraIssue", "inputs": {"issueIdOrKey": "ABC-1"}}),
         ]:
             with self.subTest(denied=tool):
                 self.assertEqual(self.hook(tool, tool_input)["permissionDecision"], "deny")

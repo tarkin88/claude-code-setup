@@ -62,14 +62,12 @@ def main():
             r"[A-Z][A-Z0-9_]+",
             "Escribe solo la clave: letras, números o _, empezando con letra.",
         )
-        board = ask("ID numérico del board (opcional, Enter para omitir): ", r"[0-9]*", "Debe ser un número.")
 
     configure_statusline(settings)
     configure(settings, use_jira)
     SETTINGS.write_text(json.dumps(settings, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     if use_jira:
-        config = {"project": project, **({"board": board} if board else {})}
-        JIRA_CONFIG.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        JIRA_CONFIG.write_text(json.dumps({"project": project}, indent=2) + "\n", encoding="utf-8")
         print(f"Listo: Jira activado para {project}. Conecta el servidor de Atlassian (una sola vez):\n  {JIRA_SERVER}")
         print("Después reinicia Claude Code e inicia sesión en Atlassian con /mcp.")
     else:

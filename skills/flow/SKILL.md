@@ -45,7 +45,7 @@ Invoca el skill `kickoff` con `$ARGUMENTS` y sigue sus pasos 1 a 5. Luego pregun
 
 ## 2. Implementación
 
-Sigue los pasos 6 y 7 de `kickoff` (TDD, lint, tests y `review`); si se está retomando, lee `~/.claude/skills/kickoff/SKILL.md`. Con el reporte a la vista, pregunta qué corregir: todos los confirmados / elegir cuáles / ninguno. Aplica solo lo elegido y corre los tests de los archivos tocados.
+Sigue los pasos 6 y 7 de `kickoff` (TDD, lint, tests y `review`); si se está retomando, lee `~/.claude/skills/kickoff/SKILL.md` y la lista `.scratch/tasks/<rama con / cambiada por ->.md` del checkout principal: corrígela si no coincide con el código y los tests, o créala como en el paso 5 de `kickoff` si falta. Con el reporte a la vista, pregunta qué corregir: todos los confirmados / elegir cuáles / ninguno. Aplica solo lo elegido y corre los tests de los archivos tocados.
 
 ## 3. Cierre
 
@@ -71,7 +71,7 @@ Invoca el skill `finish` con lo elegido, usando la rama base de la tarea para ca
 3. Ticket ligado: la clave en el nombre de la rama, el título o la descripción del PR, siempre en mayúsculas (`proj-145` → `PROJ-145`; en minúsculas el hook de Atlassian la bloquea). Si no hay ninguno, dilo y salta al punto 6.
 4. Lee el estado actual con `getJiraIssue` y las transiciones disponibles con `listJiraIssueTransitions` (se localiza con `discover` y se corre con `executeRead`). Pregunta siempre a qué estado moverlo, aunque ya esté en uno de ellos: `Merge Dev` / `Release` / `Finalizada` / no moverlo. Recomienda `Merge Dev` si la base es `dev` y `Release` si es `main`. Di en la pregunta el estado actual y cuáles no tienen transición disponible, y en los tres primeros que después se borran el worktree y la rama local.
 5. Muévelo con `transitionJiraIssue` (si ya está en el estado elegido, no hace falta) y confirma el estado en que quedó. Si la transición exige campos, pregúntalos.
-6. Si la tarea tiene spec o tickets en `.scratch/` aún abiertos, pregunta si se marcan `Status: resolved`.
+6. Si la tarea tiene spec o tickets en `.scratch/` aún abiertos, pregunta si se marcan `Status: resolved`. Borra sin preguntar la lista de tareas de la rama, `.scratch/tasks/<rama con / cambiada por ->.md` del checkout principal, si existe.
 7. **Limpieza.** Solo si el PR está `MERGED`, el ticket quedó confirmado en `Merge Dev`, `Release` o `Finalizada` y la rama tiene worktree. Si falta algo (sin Jira, sin ticket, no se movió o la transición falló), no borres nada y di por qué.
    - Si la sesión está en ese worktree, sal con `ExitWorktree` (`action: "keep"`). Si aun así sigue dentro, no lo borres: pide al usuario abrir `/flow merged` desde el checkout principal.
    - Corre `~/.claude/skills/flow/cleanup.sh <rama> <headRefOid del PR>` desde el checkout principal. Borra el worktree y la rama local; no toca la rama en `origin`.

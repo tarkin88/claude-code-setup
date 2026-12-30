@@ -41,7 +41,7 @@ Comprueba tú cada hallazgo en el código. Corrige en el plan los errores de hec
 
 ## 3. Ticket de Jira
 
-Antes de crear, busca tickets similares en el proyecto con `searchJiraIssuesUsingJql` (palabras clave del plan en `summary`/`text`, sin cerrar o recientes). Si hay alguno parecido, pregunta con AskUserQuestion, citando clave, título y estado de cada uno: usar ese ticket (sigue como ticket existente: no crees otro y reutiliza o crea su rama) o crear uno nuevo de todos modos.
+Antes de crear, busca tickets similares en el proyecto con `searchJiraIssuesUsingJql` (`project = <clave>` con el `project` de `~/.claude/jira.json`, palabras clave del plan en `summary`/`text`, sin cerrar o recientes). Si hay alguno parecido, pregunta con AskUserQuestion, citando clave, título y estado de cada uno: usar ese ticket (sigue como ticket existente: no crees otro y reutiliza o crea su rama) o crear uno nuevo de todos modos.
 
 Con el plan cerrado, crea el ticket con `createJiraIssue` del MCP de Atlassian:
 
@@ -76,6 +76,8 @@ Resume en pocas líneas: ticket (clave + link), rama creada, ruta del worktree s
 
 Deja escritos los pasos 6 y 7 como tareas del plan, con la rama base: en el spec de `.scratch/` si existe; si no, en la lista de tareas de la sesión o en este resumen. Así no se pierde si la sesión se alarga.
 
+**Lista de tareas visible.** Crea en el checkout principal (no en el worktree) `.scratch/tasks/<rama con / cambiada por ->.md`; la línea de estado la muestra. Si `git check-ignore -q` dice que git no ignora ese archivo, agrega `.scratch/tasks/` a `info/exclude` del directorio git común (`git rev-parse --path-format=absolute --git-common-dir`), sin tocar el `.gitignore` del repo. Si el archivo ya existe, consérvalo y agrega solo lo que falte. Una línea `- [ ] <tarea>` por criterio de aceptación, en el orden de implementación, y al final `Lint y tests`, `explain-query` (solo si aplica) y `Review`. Nombres de hasta 28 caracteres; el criterio completo queda en el plan.
+
 ## 6. Implementación
 
 Al empezar a implementar, invoca el skill `mattpocock-skills:tdd`. Los tests acordados en el paso 2 ya están confirmados: no vuelvas a preguntarlos, salvo que haga falta uno en otro nivel.
@@ -84,13 +86,13 @@ Avanza un criterio a la vez:
 
 1. Escribe el test y córrelo. Debe fallar porque falta el comportamiento, no por un import, un fixture o un error de sintaxis. Si pasa a la primera, no prueba el cambio: corrígelo, o dime que el comportamiento ya existía.
 2. Anota el test y el error que dio en rojo, junto a las tareas del plan.
-3. Escribe el código mínimo para que pase y sigue con el próximo criterio.
+3. Escribe el código mínimo para que pase, marca su tarea `- [x]` en la lista del checkout principal (paso 5) en ese momento y sigue con el próximo criterio.
 
 Nunca debilites ni borres un test para que pase; si el test está mal, dilo. Un refactor sin cambio de comportamiento no necesita test nuevo: los que lo cubren deben pasar antes y después.
 
 ## 7. Al terminar la implementación
 
-Cuando las tareas del plan queden completas:
+Cuando los criterios del plan queden completos (marca `- [x]` cada tarea de cierre en la lista del checkout principal al terminarla):
 
 1. Corre el lint del proyecto y los tests relevantes al cambio. Si algo falla, corrígelo antes de seguir; si no puedes, muestra la salida y detente.
 2. Muestra la tabla Criterio | Test | Error en rojo. Si un test no se vio fallar, escribe "no se vio en rojo" y el motivo; no reconstruyas el error de memoria.
