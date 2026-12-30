@@ -570,9 +570,9 @@ class ServerTest(DashboardTest):
     def test_listens_only_on_loopback(self):
         self.assertEqual(self.server.server_address[0], "127.0.0.1")
 
-    def launch(self, port, **env):
+    def launch(self, port, *args, **env):
         return subprocess.run(
-            [sys.executable, server.__file__, str(port)],
+            [sys.executable, server.__file__, str(port), *args],
             env={**os.environ, "BROWSER": "true", **env},
             check=False,
             capture_output=True,
@@ -587,6 +587,15 @@ class ServerTest(DashboardTest):
                 result = self.launch(self.port, **env)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn("Already running", result.stdout)
+
+    def test_no_open_leaves_the_browser_alone(self):
+        opened = self.home / "opened"
+        browser = f"sh -c 'touch \"$0\"' {opened} %s"
+        for args, expected in ((["--no-open"], False), ([], True)):
+            with self.subTest(args=args):
+                result = self.launch(self.port, *args, BROWSER=browser)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(opened.exists(), expected)
 
     def test_port_held_by_something_that_is_not_http(self):
         with socket.create_server(("127.0.0.1", 0)) as other:

@@ -19,7 +19,6 @@ Está pensada para trabajar en español, sobre todo en proyectos Django con Post
 | `/pr-description` | Redacta la descripción de un PR. |
 | `/release-description` | Redacta la descripción de un PR de release (`dev` → `main`). |
 | `/explain-query` | Analiza el plan de ejecución de una vista, un queryset o un SQL y propone mejoras. |
-| `/dashboard` | Abre en el browser una [oficina con tus sesiones](#dashboard-de-sesiones), estadísticas y los últimos kickoffs. |
 | `plain-writing` | Evita que reportes y tickets suenen a texto generado por IA. |
 
 ### Automatización y reglas
@@ -29,6 +28,7 @@ Está pensada para trabajar en español, sobre todo en proyectos Django con Post
 | Subagente `django-reviewer` | Revisa migraciones, ORM, complejidad y estilo, sin modificar archivos. |
 | Subagente `security-auditor` | Busca IDOR, campos expuestos, permisos omitidos e inyección SQL, sin modificar archivos. |
 | Hook `scratch-status.sh` | Al iniciar sesión o tras `/clear`, lista los tickets abiertos en `.scratch/`. |
+| Hook del [dashboard](#dashboard-de-sesiones) | Al iniciar o retomar una sesión, deja corriendo una página local con tus sesiones, estadísticas y los últimos kickoffs. |
 | Hook `atlassian-project-only.py` | Deja leer cualquier proyecto de Jira con el MCP de Atlassian, pero escribir solo en el tuyo. Las lecturas se aprueban sin pedirte confirmación. |
 | Hook `ruff-format.sh` | Corrige y formatea cada `.py` que edita Claude, si el proyecto configura ruff. |
 | Reglas de pytest, SQL y migraciones | Se aplican al trabajar con archivos `*.py`, `*.sql` y `**/migrations/*.py`. |
@@ -64,8 +64,8 @@ El detalle de cada fase y sus diagramas están en **[docs/flow.md](docs/flow.md)
 
 | Herramienta | Para qué |
 |-------------|----------|
-| `git` (2.31+) y `jq` | Línea de estado (opcional), `/dashboard` (`git`) y hook de ruff (`jq`). |
-| `python3` (3.8+) | Instalador, hook de Atlassian y `/dashboard`. |
+| `git` (2.31+) y `jq` | Línea de estado (opcional), dashboard (`git`) y hook de ruff (`jq`). |
+| `python3` (3.8+) | Instalador, hook de Atlassian y dashboard. |
 | `gh` con sesión iniciada | Publicar y consultar PRs desde `/flow`. |
 | `uv` | `/finish` y los worktrees de `/kickoff`, en proyectos que lo usen. |
 | `ruff` | Hook de formato: usa el del `.venv` del proyecto o el global. Sin él, no hace nada. |
@@ -145,7 +145,7 @@ La segunda es si quieres la [línea de estado](#línea-de-estado). Viene activad
 ├── hooks/           # scripts que corren en eventos de Claude Code
 ├── rules/           # reglas por tipo de archivo
 ├── skills/          # skills propios
-├── dashboard/       # servidor y página de /dashboard
+├── dashboard/       # servidor y página del dashboard de sesiones
 ├── docs/            # guía de /flow y diagramas
 └── tests/           # pruebas del instalador, los hooks, la línea de estado y el dashboard
 ```
@@ -160,7 +160,7 @@ cd ~/.claude && python3 -m unittest discover tests
 
 ## Dashboard de sesiones
 
-`/dashboard` levanta un servidor local en `http://127.0.0.1:4747` y abre el browser. Tiene aspecto de terminal, y cada sesión abierta es un panel con un personaje en su oficina, primero quien te necesita:
+Un hook `SessionStart` levanta un servidor local al abrir Claude Code, sin abrir el browser: guarda `http://127.0.0.1:4747` como marcador. Tiene aspecto de terminal, y cada sesión abierta es un panel con un personaje en su oficina, primero quien te necesita:
 
 ![Cuatro sesiones en paneles con su oficina en pixel art: una espera una respuesta, otra está en tu turno y dos trabajan, tres de ellas con agentes que ayudan](docs/images/dashboard-sessions.png)
 
@@ -177,7 +177,15 @@ Cada panel muestra el avance de las tareas de la rama (`.scratch/tasks/`), y el 
 
 El costo es el estimado de Claude Code, que lo guarda, igual que las líneas, al cerrar cada sesión. El tema es Everforest, con un botón arriba a la derecha para cambiar entre claro y oscuro; al inicio sigue al sistema.
 
-Es de solo lectura, no usa dependencias y se apaga al cerrar la sesión que lo levantó. Lee archivos internos de Claude Code (`sessions/` y `projects/`), cuyo formato puede cambiar entre versiones.
+Es de solo lectura, no usa dependencias y solo acepta conexiones de tu equipo. Lee archivos internos de Claude Code (`sessions/` y `projects/`), cuyo formato puede cambiar entre versiones.
+
+El servidor sigue corriendo al cerrar Claude Code, y las demás sesiones reutilizan el mismo. Para detenerlo, por ejemplo después de actualizar el repositorio (la siguiente sesión levanta la versión nueva):
+
+```sh
+pkill -f 'server.py --no-open'
+```
+
+Para levantarlo a mano y abrir el browser, corre `python3 ~/.claude/dashboard/server.py`; acepta otro puerto como argumento si el 4747 está ocupado. Si no quieres que arranque solo, quita su hook de `settings.json`.
 
 ## Línea de estado
 

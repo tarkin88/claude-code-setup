@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Local dashboard of the Claude Code sessions."""
 
+import argparse
 import errno
 import http.client
 import json
@@ -10,7 +11,6 @@ import shlex
 import socket
 import socketserver
 import subprocess
-import sys
 import threading
 import time
 import webbrowser
@@ -520,7 +520,7 @@ def is_running(port):
         connection.close()
 
 
-def main(port=4747):
+def main(port, open_browser):
     url = f"http://127.0.0.1:{port}/"
     try:
         server = Server(Path.home() / ".claude", port)
@@ -530,15 +530,21 @@ def main(port=4747):
                 f"Could not use port {port}: {error.strerror}. Try another one: server.py <port>"
             )
         print(f"Already running: {url}")
-        webbrowser.open(url)
+        if open_browser:
+            webbrowser.open(url)
         return
     print(f"Dashboard at {url}", flush=True)
-    webbrowser.open(url)
+    if open_browser:
+        webbrowser.open(url)
     server.serve_forever()
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("port", nargs="?", type=int, default=4747)
+    parser.add_argument("--no-open", action="store_true", help="do not open the browser")
+    options = parser.parse_args()
     try:
-        main(*map(int, sys.argv[1:2]))
+        main(options.port, not options.no_open)
     except KeyboardInterrupt:
         pass

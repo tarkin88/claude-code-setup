@@ -31,6 +31,15 @@
             "command": "~/.claude/hooks/scratch-status.sh"
           }
         ]
+      },
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd ~/.claude/dashboard && { nohup python3 server.py --no-open >/dev/null 2>&1 & }"
+          }
+        ]
       }
     ],
     "PreToolUse": [
