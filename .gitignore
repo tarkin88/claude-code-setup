@@ -14,6 +14,7 @@
 !/rules/
 !/skills/
 !/docs/
+!/dashboard/
 
 # Skills sincronizadas desde claude.ai (se descargan solas) y respaldos
 /skills/synced/

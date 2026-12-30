@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Office</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'><path fill='%2323244a' d='M1 1h6v3H1z'/><path fill='%23f0b48a' d='M2 3h4v3H2z'/><path fill='%23d63a2f' d='M1 6h6v2H1z'/></svg>">
+<style>
+:root {
+  /* Everforest, medium contrast */
+  color-scheme: light dark;
+  --page: light-dark(#efebd4, #232a2e);
+  --track: light-dark(#e6e2cc, #475258);
+  --grid: light-dark(#e0dcc7, #475258);
+  --ink: light-dark(#5c6a72, #d3c6aa);
+  --ink-soft: light-dark(#5c6a72, #9da9a0);
+  --line: light-dark(#5c6a72, #7a8478);
+  --alert: light-dark(#f85552, #e67e80);
+  --on-alert: #1e2326;
+  --ready: light-dark(#8da101, #a7c080);
+  --data: light-dark(#3a94c5, #7fbbb3);
+  --bugfix: light-dark(#dfa000, #dbbc7f);
+  --floor: light-dark(#a7c080, #425047);
+  --floor-alt: light-dark(#9db777, #3c4841);
+  --wall: light-dark(#e6e2cc, #475258);
+  --trim: light-dark(#fdf6e3, #859289);
+  --sky: light-dark(#7fbbb3, #3a515d);
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--page); color: var(--ink); font: 1rem/1.55 ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; }
+main { padding: 1rem clamp(.75rem, 1.5vw, 2rem) 4rem; }
+h1, h2, h3 { font-size: 1em; overflow-wrap: anywhere; }
+h1 { font-size: 1.75rem; line-height: 1.3; }
+ul { list-style: none; padding: 0; }
+button, select { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+a { color: inherit; text-underline-offset: .2em; }
+.soft { color: var(--ink-soft); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+:focus-visible { outline: 2px solid var(--data); outline-offset: 2px; }
+.prompt b { color: var(--ink); }
+.prompt i { display: inline-block; width: 1ch; height: 1.1em; background: var(--ink); vertical-align: text-bottom; animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .prompt i { animation: none; } }
+#offline { margin-top: .75rem; padding: .25rem 1ch; background: var(--alert); color: var(--on-alert); }
+.offline #room { opacity: .45; }
+
+.box { position: relative; border: 1px solid var(--line); padding: 1.25rem 2ch 1rem; margin-top: 1.5rem; }
+.box > h2, .box > h3, .title { position: absolute; top: -.8em; left: 1ch; max-width: calc(100% - 2ch); padding: 0 1ch; background: var(--page); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+#desks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr)); align-items: start; gap: 1.25rem 2ch; }
+.desk { margin-top: .25rem; padding: 0 0 .75rem; }
+.desk > h3 { z-index: 1; }
+.desk summary { cursor: pointer; list-style: none; }
+.desk summary::-webkit-details-marker { display: none; }
+.scene { height: 184px; border-bottom: 1px solid var(--line); background-repeat: no-repeat, repeat-x; background-position: center top; background-size: 640px 184px, 64px 184px; image-rendering: pixelated; }
+.desk canvas { display: block; width: 160px; height: 152px; margin: 0 auto; position: relative; top: 28px; image-rendering: pixelated; }
+.plate { padding: .75rem 1.5ch 0; }
+.plate p { overflow-wrap: anywhere; }
+.status { font-weight: 700; }
+.status::before { content: "● "; color: var(--ink-soft); }
+[data-state="your-turn"] .status::before { color: var(--ready); }
+[data-state="working"] .status::before { color: var(--data); }
+[data-state="needs-you"] { border-color: var(--alert); box-shadow: 0 0 0 1px var(--alert); }
+[data-state="needs-you"] .status { display: inline-block; padding: 0 1ch; background: var(--alert); color: var(--on-alert); }
+[data-state="needs-you"] .status::before { content: "! "; color: inherit; }
+.meter span { white-space: nowrap; }
+.now { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.toggle::after { content: "[+] details"; }
+[open] .toggle::after { content: "[-] details"; }
+.toggle { color: var(--ink-soft); }
+.more { margin: .75rem 1.5ch 0; padding-top: .75rem; border-top: 1px dashed var(--line); overflow-wrap: anywhere; }
+.more li::before { content: "[ ] "; }
+.more li.done::before { content: "[x] "; }
+
+@media (min-width: 110rem) {
+  #overview { display: grid; grid-template-columns: 3fr 2fr; gap: 2ch; }
+}
+fieldset { border: 0; padding: 0; display: flex; gap: 1ch; }
+fieldset label { position: relative; }
+fieldset input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+fieldset span { display: block; padding: .25rem 1ch; }
+fieldset input:checked + span { background: var(--ink); color: var(--page); font-weight: 700; }
+fieldset input:focus-visible + span { outline: 2px solid var(--data); outline-offset: 2px; }
+#tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .75rem 3ch; margin: .75rem 0 .5rem; }
+.tile strong { display: block; font-size: 1.75rem; line-height: 1.3; }
+#charts { display: flex; flex-wrap: wrap; gap: 0 2ch; }
+.chart { flex: 1 1 20rem; min-width: 0; container-type: inline-size; }
+.plot { position: relative; height: 9rem; margin: .5rem 0 0 8ch; }
+.tick { position: absolute; left: 0; right: 0; border-top: 1px solid var(--grid); }
+.tick span, .xaxis { font-size: .875rem; }
+.tick span { position: absolute; right: calc(100% + 1ch); top: -.8em; color: var(--ink-soft); white-space: nowrap; }
+.columns { position: absolute; inset: 0; display: flex; }
+.column { flex: 1; display: flex; align-items: flex-end; justify-content: center; padding: 0 1px; }
+.column i { width: 100%; max-width: 24px; background: repeating-linear-gradient(to top, var(--data) 0 6px, transparent 6px 8px); }
+.column:hover i, .row:hover i { filter: brightness(1.25); }
+.xaxis { display: flex; margin: .35rem 0 0 8ch; height: 1.3rem; color: var(--ink-soft); }
+.xaxis span { flex: 1; display: flex; justify-content: center; white-space: nowrap; width: 0; overflow: visible; }
+.row { display: grid; grid-template-columns: minmax(0, 16ch) 1fr; gap: 0 1ch; align-items: center; }
+.row > span:first-child { overflow-wrap: anywhere; }
+.row div { display: flex; align-items: center; gap: 1ch; white-space: nowrap; }
+.row i { flex: none; height: 12px; min-width: 4px; background: repeating-linear-gradient(to right, var(--data) 0 6px, transparent 6px 8px); }
+@container (max-width: 26rem) { .row { grid-template-columns: 1fr; } }
+#tip { position: fixed; z-index: 2; pointer-events: none; padding: .1rem 1ch; background: var(--ink); color: var(--page); }
+#tip b { display: block; }
+#tables summary { padding: .5rem 0 0; list-style: none; cursor: pointer; color: var(--ink-soft); }
+#tables > div { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem 4ch; margin-top: .5rem; }
+table { border-collapse: collapse; }
+caption { text-align: left; font-weight: 700; }
+td, th { text-align: left; font-weight: 400; padding: 0 3ch 0 0; }
+
+.order { display: grid; grid-template-columns: 10ch minmax(0, 1fr) 16ch 12ch 10ch 12ch auto; gap: 0 2ch; align-items: baseline; padding: .3rem 0; }
+.order + .order { border-top: 1px dashed var(--grid); }
+.order h3 { font-weight: 700; }
+.order > * { min-width: 0; overflow-wrap: anywhere; }
+.type::before { content: "■ "; color: var(--ink-soft); }
+[data-type="feature"] .type::before { color: var(--data); }
+[data-type="bugfix"] .type::before { color: var(--bugfix); }
+[data-type="hotfix"] .type::before { color: var(--alert); }
+.order button { padding: .2rem 0; white-space: nowrap; }
+.order button:hover, #bar button:hover { text-decoration: underline; }
+@media (max-width: 60rem) {
+  .order { display: flex; flex-wrap: wrap; }
+  .order .what { flex: 1 0 100%; order: -1; }
+}
+
+#bar { position: fixed; z-index: 1; inset: auto 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 2ch; background: var(--track); }
+#bar > b { padding: .35rem 1.5ch; background: var(--ready); color: var(--on-alert); }
+#bar nav { display: flex; gap: 2ch; }
+#bar nav a { padding: .35rem 0; text-decoration: none; }
+#bar nav a:hover { text-decoration: underline; }
+#theme { float: right; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .5rem 1.5ch; margin-left: 2ch; }
+#theme select, #theme button { min-height: 2.25rem; padding: 0 1.25ch; border: 1px solid var(--line); }
+#theme select { margin-left: .5ch; }
+#theme button:hover, #theme select:hover { background: var(--track); }
+@media (max-width: 40rem) {
+  #bar > b { display: none; }
+  #bar nav { padding-left: 1.5ch; }
+  #theme { float: none; justify-content: flex-start; margin: 0 0 .75rem; }
+  .scene { height: 138px; background-size: 480px 138px, 48px 138px; }
+  .desk canvas { width: 120px; height: 114px; top: 21px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div id="theme">
+      <label>theme <select><option>Everforest</option></select></label>
+      <button id="mode" type="button"></button>
+    </div>
+    <p class="prompt soft" aria-hidden="true">~/.claude <b>❯</b> dashboard --watch <i></i></p>
+    <h1 id="headline" role="status">Opening the office</h1>
+    <p id="counts" class="soft"></p>
+    <p id="offline" role="alert" hidden>The server stopped responding. Run /dashboard in Claude Code to start it again.</p>
+  </header>
+  <div id="overview">
+    <section id="room" class="box" aria-labelledby="room-title">
+      <h2 id="room-title">sessions</h2>
+      <ul id="desks"></ul>
+    </section>
+    <section id="stats" class="box" aria-labelledby="stats-title">
+      <h2 id="stats-title">stats</h2>
+      <fieldset>
+        <legend class="sr">Period</legend>
+        <label><input type="radio" name="range" value="1"><span>today</span></label>
+        <label><input type="radio" name="range" value="7" checked><span>7 days</span></label>
+        <label><input type="radio" name="range" value="30"><span>30 days</span></label>
+      </fieldset>
+      <div id="tiles"></div>
+      <div id="charts"></div>
+      <details id="tables"><summary>[+] view data as tables</summary><div></div></details>
+    </section>
+  </div>
+  <section id="kickoffs" class="box">
+    <h2>latest kickoffs</h2>
+    <p id="order-counts" class="soft"></p>
+    <ul id="board"></ul>
+  </section>
+</main>
+<footer id="bar">
+  <b>claude-office</b>
+  <nav aria-label="Sections"><a href="#room">0:sessions</a><a href="#stats">1:stats</a><a href="#kickoffs">2:kickoffs</a></nav>
+</footer>
+<div id="tip" hidden></div>
+<script>
+const STATES = { "needs-you": "Needs you", "your-turn": "Your turn", working: "Working", unknown: "Unknown" };
+const URGENCY = Object.keys(STATES);
+const TYPES = { feature: "Feature", bugfix: "Bugfix", hotfix: "Hotfix" };
+const $ = (id) => document.getElementById(id);
+const desks = new Map();
+let state = { sessions: [], kickoffs: [], stats: {} };
+
+function el(tag, className, ...children) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.append(...children);
+  return node;
+}
+
+function setText(node, text) {
+  if (node.textContent !== text) node.textContent = text;
+}
+
+function ago(time) {
+  const minutes = Math.max(0, Math.floor((Date.now() - new Date(time)) / 60000));
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 1440) return `${Math.floor(minutes / 60)} h ago`;
+  const days = Math.floor(minutes / 1440);
+  return `${days} ${days === 1 ? "day" : "days"} ago`;
+}
+
+function duration(ms) {
+  const minutes = Math.round(ms / 60000);
+  if (minutes < 60) return `${minutes} min`;
+  return `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ""}`;
+}
+
+const number = (value) => value.toLocaleString("en-US");
+
+/* Pixel art */
+const INK = "#2d353b";
+const SKINS = ["#f6cfa8", "#e8b088", "#c98a5e", "#94603c", "#6b4229"];
+const HAIRS = ["#2a2038", "#6b3b22", "#c9812f", "#b8412c", "#7d5ba6", "#d9d3c7"];
+const SHIRTS = ["#e69875", "#3a94c5", "#35a77c", "#df69ba", "#dfa000", "#d699b6"];
+
+function hash(text) {
+  let value = 2166136261;
+  for (const char of text) value = Math.imul(value ^ char.charCodeAt(0), 16777619);
+  return value >>> 0;
+}
+
+function brush(canvas) {
+  const context = canvas.getContext("2d");
+  return (x, y, width, height, color) => {
+    context.fillStyle = color;
+    context.fillRect(x, y, width, height);
+  };
+}
+
+const HAIRCUTS = [
+  (px, c) => { px(13, 6, 14, 5, c); px(13, 11, 2, 3, c); px(25, 11, 2, 3, c); },
+  (px, c) => { px(12, 6, 16, 5, c); px(12, 11, 3, 11, c); px(25, 11, 3, 11, c); },
+  (px, c) => { px(17, 2, 6, 4, c); px(13, 6, 14, 4, c); px(13, 10, 2, 2, c); px(25, 10, 2, 2, c); },
+  (px, c) => { px(11, 5, 18, 6, c); px(13, 3, 14, 3, c); px(11, 11, 3, 5, c); px(26, 11, 3, 5, c); },
+  (px, c) => { px(18, 2, 4, 9, c); px(16, 5, 8, 4, c); },
+  (px, c, shirt) => { px(13, 5, 14, 4, shirt); px(11, 9, 18, 2, INK); px(13, 11, 2, 3, c); px(25, 11, 2, 3, c); },
+];
+
+const PROPS = [
+  (px) => { px(5, 20, 4, 5, "#c46a3a"); px(4, 15, 2, 5, "#35a77c"); px(6, 13, 2, 7, "#83c092"); px(8, 16, 2, 4, "#35a77c"); },
+  (px) => { px(4, 22, 7, 3, "#df69ba"); px(5, 19, 6, 3, "#3a94c5"); px(4, 17, 6, 2, "#dfa000"); },
+  (px) => { px(5, 24, 5, 1, INK); px(7, 17, 1, 7, INK); px(4, 14, 7, 3, "#dfa000"); px(5, 17, 5, 1, "#fff3b8"); },
+  (px) => { px(4, 18, 7, 7, "#ffffff"); px(5, 19, 5, 1, "#5c6a72"); px(5, 21, 4, 1, "#5c6a72"); px(5, 23, 5, 1, "#5c6a72"); },
+];
+
+function bubble(px, y, color, question) {
+  px(28, y, 11, 11, INK);
+  px(29, y + 1, 9, 9, color);
+  px(29, y + 11, 3, 2, INK);
+  if (question) {
+    px(32, y + 2, 4, 1, "#fff"); px(35, y + 3, 1, 2, "#fff"); px(33, y + 5, 2, 1, "#fff"); px(33, y + 8, 1, 1, "#fff");
+  } else {
+    px(33, y + 2, 2, 5, "#fff"); px(33, y + 8, 2, 1, "#fff");
+  }
+}
+
+function drawDesk(canvas, session, frame) {
+  canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+  const px = brush(canvas);
+  const seed = hash(session.id);
+  const pick = (list, shift) => list[(seed >>> shift) % list.length];
+  const skin = pick(SKINS, 2), hair = pick(HAIRS, 6), shirt = pick(SHIRTS, 11);
+  const { state: mood } = session;
+  px(4, 36, 32, 2, "rgba(35, 42, 46, .25)");
+  px(11, 18, 18, 8, INK);
+  px(12, 19, 16, 7, shirt);
+  px(13, 6, 14, 13, INK);
+  px(14, 7, 12, 11, skin);
+  pick(HAIRCUTS, 16)(px, hair, shirt);
+  if (mood === "your-turn") {
+    px(16, 13, 3, 1, INK); px(21, 13, 3, 1, INK); px(18, 16, 4, 1, INK);
+  } else {
+    const down = mood === "working" ? 1 : 0;
+    px(16, 12 + down, 2, 2, INK); px(22, 12 + down, 2, 2, INK);
+    if (mood === "needs-you") px(19, 15, 2, 2, INK); else px(18, 16, 3, 1, INK);
+  }
+  px(2, 25, 36, 4, INK); px(3, 26, 34, 2, "#d08a4e");
+  px(3, 29, 34, 6, INK); px(4, 29, 32, 5, "#a5622f"); px(19, 29, 2, 5, "#8a4e22");
+  px(4, 34, 3, 3, INK); px(33, 34, 3, 3, INK);
+  const side = mood === "needs-you" ? 26 : 0;
+  pick(PROPS, 20)((x, ...rest) => px(x + side, ...rest));
+  if (mood === "your-turn") {
+    px(13, 24, 14, 2, "#9da9a0");
+    px(28, 19, 6, 6, INK); px(29, 20, 4, 4, "#ffffff"); px(34, 21, 2, 2, INK);
+    px(frame ? 30 : 31, 15, 1, 2, "#ffffff"); px(frame ? 31 : 30, 13, 1, 2, "#ffffff");
+    px(26, 22, 3, 3, skin);
+    return;
+  }
+  px(13, 18, 14, 8, INK); px(14, 19, 12, 6, "#9da9a0"); px(19, 21, 2, 2, "#ffffff");
+  if (mood === "needs-you") {
+    px(8, 9 + frame, 4, 12, INK); px(9, 12 + frame, 2, 9, shirt); px(8, 6 + frame, 4, 5, INK); px(9, 7 + frame, 2, 3, skin);
+    px(27, 23, 3, 3, skin);
+    bubble(px, frame, "#f85552");
+  } else {
+    const typing = mood === "working";
+    px(10, 23 - (typing && frame ? 2 : 0), 3, 3, skin);
+    px(27, 23 - (typing && !frame ? 2 : 0), 3, 3, skin);
+    if (mood === "unknown") bubble(px, 1, "#5c6a72", true);
+  }
+}
+
+function themeColor(name) {
+  const probe = el("i");
+  probe.style.color = `var(--${name})`;
+  document.body.append(probe);
+  const { color } = getComputedStyle(probe);
+  probe.remove();
+  return color;
+}
+
+function tile(width, height, draw) {
+  const canvas = Object.assign(document.createElement("canvas"), { width, height });
+  draw(brush(canvas));
+  return `url(${canvas.toDataURL()})`;
+}
+
+const BOOKS = ["#e69875", "#3a94c5", "#dfa000", "#35a77c", "#fdf6e3", "#df69ba", "#d699b6"];
+
+function shelf(px, x, seed) {
+  px(x, 5, 30, 27, INK); px(x + 1, 6, 28, 25, "#a5622f");
+  for (const [row, y] of [7, 15, 23].entries()) {
+    px(x + 2, y, 26, 7, "#5b2f16");
+    for (let i = 0; i < 8; i++) {
+      const pick = (seed >>> (i + row * 3)) % 9;
+      if (pick < 7) px(x + 3 + i * 3, y + 1 + (pick % 2), 2, 6 - (pick % 2), BOOKS[pick]);
+    }
+  }
+}
+
+function windowAndCabinet(px, x, seed, sky) {
+  px(x, 3, 30, 15, INK); px(x + 1, 4, 28, 13, sky); px(x + 1, 14, 28, 3, "#83c092"); px(x + 4 + (seed % 5), 6, 7, 2, "#fdf6e3"); px(x + 18, 9, 6, 1, "#fdf6e3"); px(x + 14, 4, 2, 13, INK);
+  px(x + 3, 21, 24, 12, INK); px(x + 4, 22, 22, 9, "#a5622f"); px(x + 14, 22, 2, 9, INK); px(x + 11, 26, 2, 1, "#dfa000"); px(x + 17, 26, 2, 1, "#dfa000");
+  px(x + 6, 17, 5, 4, "#df69ba"); px(x + 20, 18, 4, 3, "#fdf6e3");
+}
+
+function whiteboard(px, x, tasks) {
+  px(x, 3, 34, 21, INK); px(x + 1, 4, 32, 19, "#fdf6e3"); px(x + 3, 24, 28, 1, "#9da9a0");
+  if (!tasks.length) {
+    px(x + 5, 8, 14, 1, "#9da9a0"); px(x + 5, 11, 20, 1, "#9da9a0"); px(x + 5, 14, 10, 1, "#9da9a0");
+    return;
+  }
+  tasks.slice(0, 15).forEach((task, i) => {
+    const left = x + 3 + (i % 5) * 6, top = 6 + Math.floor(i / 5) * 6;
+    px(left, top, 5, 5, task.done ? "#35a77c" : "#dfa000");
+    px(left + 1, top + 1, 3, 1, task.done ? "#a7c080" : "#f8e3a1"); px(left + 1, top + 3, 2, 1, task.done ? "#a7c080" : "#f8e3a1");
+  });
+}
+
+function plant(px, x) {
+  px(x, 28, 9, 9, INK); px(x + 1, 29, 7, 7, "#c46a3a"); px(x + 4, 13, 2, 15, "#35a77c");
+  px(x, 17, 4, 8, "#83c092"); px(x + 6, 15, 4, 8, "#83c092"); px(x + 2, 11, 3, 6, "#35a77c"); px(x + 5, 20, 5, 4, "#35a77c");
+}
+
+function waterCooler(px, x) {
+  px(x + 1, 13, 7, 9, INK); px(x + 2, 14, 5, 7, "#7fbbb3"); px(x + 3, 15, 1, 4, "#fdf6e3");
+  px(x, 22, 9, 15, INK); px(x + 1, 23, 7, 13, "#fdf6e3"); px(x + 2, 25, 2, 2, "#3a94c5"); px(x + 5, 25, 2, 2, "#f85552"); px(x + 2, 29, 5, 3, "#9da9a0");
+}
+
+function paintScene(parts) {
+  const { id, tasks } = parts.session;
+  const seed = hash(id);
+  const [floor, floorAlt, wall, trim, sky] = ["floor", "floor-alt", "wall", "trim", "sky"].map(themeColor);
+  const room = tile(16, 46, (px) => {
+    px(0, 0, 16, 28, wall); px(0, 26, 16, 1, trim); px(0, 27, 16, 2, "#8a4e22"); px(0, 29, 16, 17, floor);
+    px(0, 29, 8, 6, floorAlt); px(8, 35, 8, 6, floorAlt); px(0, 41, 8, 5, floorAlt);
+  });
+  const furniture = tile(160, 46, (px) => {
+    const [left, right] = seed & 1 ? [plant, waterCooler] : [waterCooler, plant];
+    px(61, 40, 38, 5, "rgba(35, 42, 46, .18)");
+    if (seed & 2) shelf(px, 27, seed >>> 3); else windowAndCabinet(px, 27, seed >>> 3, sky);
+    whiteboard(px, 100, tasks);
+    left(px, 15); right(px, 135);
+  });
+  parts.scene.style.backgroundImage = `${furniture}, ${room}`;
+}
+
+/* Desks */
+function createDesk() {
+  const parts = {
+    node: el("li", "desk box"), scene: el("div", "scene"), canvas: Object.assign(el("canvas"), { width: 40, height: 38 }), name: el("h3"), project: el("p", "soft"),
+    status: el("p", "status"), bar: el("span"), progress: el("span"), now: el("p", "now"), more: el("div", "more"),
+  };
+  parts.scene.setAttribute("aria-hidden", "true");
+  parts.scene.append(parts.canvas);
+  parts.bar.setAttribute("aria-hidden", "true");
+  const plate = el("div", "plate", parts.project, parts.status, el("p", "meter", parts.bar, parts.progress), parts.now, el("p", "toggle"));
+  parts.node.append(parts.name, el("details", "", el("summary", "", parts.scene, plate), parts.more));
+  return parts;
+}
+
+function meter(done, total) {
+  const filled = Math.round((done / total) * 16);
+  return `[${"█".repeat(filled)}${"░".repeat(16 - filled)}] `;
+}
+
+function currentLine(session) {
+  const task = session.tasks.find((item) => !item.done);
+  if (session.state === "needs-you" && session.lastAction) return `Waiting on you: ${session.lastAction}`;
+  if (task) return `Now: ${task.name}`;
+  if (session.lastPrompt) return `You asked: ${session.lastPrompt}`;
+  return session.lastAction || "";
+}
+
+function updateDesk(parts, session) {
+  parts.session = session;
+  parts.node.dataset.state = session.state;
+  setText(parts.name, session.name || "Unnamed session");
+  setText(parts.project, session.project);
+  const done = session.tasks.filter((task) => task.done).length;
+  parts.bar.hidden = !session.tasks.length;
+  setText(parts.bar, session.tasks.length ? meter(done, session.tasks.length) : "");
+  setText(parts.progress, session.tasks.length ? `${done}/${session.tasks.length} tasks` : "no task list");
+  setText(parts.now, currentLine(session));
+  const more = [];
+  if (session.tasks.length) more.push(el("ul", "", ...session.tasks.map((task) => el("li", task.done ? "done" : "", task.name, el("span", "sr", task.done ? ", done" : ", pending")))));
+  if (session.lastAction) more.push(el("p", "", `Last action: ${session.lastAction}`));
+  if (session.branch) more.push(el("p", "", `Branch: ${session.branch}`));
+  more.push(el("p", "", `Work time: ${duration(session.workMs)}`));
+  parts.more.replaceChildren(...more);
+  drawDesk(parts.canvas, session, 0);
+  const tasksKey = JSON.stringify(session.tasks);
+  if (parts.tasksKey !== tasksKey) {
+    parts.tasksKey = tasksKey;
+    paintScene(parts);
+  }
+}
+
+function renderRoom() {
+  const sessions = [...state.sessions].sort((a, b) => URGENCY.indexOf(a.state) - URGENCY.indexOf(b.state));
+  for (const id of desks.keys()) if (!sessions.some((session) => session.id === id)) desks.delete(id);
+  for (const session of sessions) {
+    if (!desks.has(session.id)) desks.set(session.id, createDesk());
+    updateDesk(desks.get(session.id), session);
+  }
+  const order = sessions.map((session) => session.id).join();
+  if ($("desks").dataset.order !== order) {
+    $("desks").dataset.order = order;
+    $("desks").replaceChildren(...sessions.map((session) => desks.get(session.id).node));
+    if (!sessions.length) $("desks").append(Object.assign(el("li", "", "No open sessions. Run claude in a project and it will show up here."), { id: "empty" }));
+  }
+}
+
+function renderHeadline() {
+  const count = (name) => state.sessions.filter((session) => session.state === name).length;
+  const waiting = count("needs-you"), working = count("working"), idle = count("your-turn"), unknown = count("unknown");
+  setText($("headline"),
+    waiting ? `${waiting} ${waiting === 1 ? "session needs you" : "sessions need you"}`
+      : idle && working ? `${idle} ${idle === 1 ? "session is" : "sessions are"} on your turn`
+      : idle ? "It's your turn"
+      : unknown ? "Some sessions are in an unknown state"
+      : working ? "All running without you" : "The office is empty");
+  setText($("counts"), state.sessions.length ? `${working} working, ${idle} on your turn, ${waiting} waiting for an answer${unknown ? `, ${unknown} unknown` : ""}` : "");
+  document.title = `${waiting ? `(${waiting}) ` : ""}Claude Office`;
+}
+
+function statusText({ state: mood, since }) {
+  if (!since) return STATES[mood];
+  const time = ago(since);
+  return STATES[mood] + (time.endsWith(" ago") ? ` for ${time.slice(0, -4)}` : `, ${time}`);
+}
+
+function renderTimes() {
+  for (const { session, status } of desks.values()) setText(status, statusText(session));
+  for (const node of document.querySelectorAll("[data-ago]")) setText(node, ago(node.dataset.ago));
+}
+
+/* Stats */
+const MINUTE = 60000;
+const TIME_STEPS = [10, 20, 30, 60, 120, 240, 480, 720, 960, 1440].map((minutes) => minutes * MINUTE);
+
+function ceiling(max, steps) {
+  if (steps) return steps.find((step) => step >= max) || Math.ceil(max / steps.at(-1)) * steps.at(-1);
+  const power = 10 ** Math.floor(Math.log10(Math.max(max, 1)));
+  return [2, 4, 6, 8, 10].map((factor) => factor * power).find((value) => value >= max);
+}
+
+function hoverable(node, value, label) {
+  node.onpointermove = (event) => {
+    $("tip").replaceChildren(el("b", "", value), label);
+    $("tip").hidden = false;
+    $("tip").style.left = `${Math.min(event.clientX + 12, innerWidth - $("tip").offsetWidth - 8)}px`;
+    $("tip").style.top = `${event.clientY - $("tip").offsetHeight - 10}px`;
+  };
+  node.onpointerleave = () => { $("tip").hidden = true; };
+  return node;
+}
+
+function columnChart(title, points, format, steps, labelEvery) {
+  const top = ceiling(Math.max(...points.map((point) => point.value)), steps);
+  const plot = el("div", "plot");
+  for (const part of [1, .5, 0]) {
+    const tick = el("div", "tick", el("span", "", format(top * part)));
+    tick.style.top = `${(1 - part) * 100}%`;
+    plot.append(tick);
+  }
+  plot.append(el("div", "columns", ...points.map((point) => {
+    const bar = el("i");
+    bar.style.height = `${(point.value / top) * 100}%`;
+    return hoverable(el("div", "column", bar), format(point.value), point.name);
+  })));
+  const axis = el("div", "xaxis", ...points.map((point, i) => el("span", "", i % labelEvery ? "" : point.short)));
+  plot.setAttribute("aria-hidden", "true");
+  axis.setAttribute("aria-hidden", "true");
+  return el("div", "chart box", el("h3", "", title), plot, axis);
+}
+
+function projectChart(projects) {
+  const top = Math.max(...projects.map((project) => project.ms));
+  return el("div", "chart box", el("h3", "", "Time by project"), el("ul", "", ...projects.map(({ name, ms }) => {
+    const bar = el("i");
+    bar.style.width = `calc((100% - 14ch) * ${ms / top})`;
+    return el("li", "row", el("span", "", name), el("div", "", bar, duration(ms)));
+  })));
+}
+
+function table(title, rows) {
+  const body = el("tbody", "", ...rows.map(([name, value]) => {
+    const head = el("th", "", name);
+    head.scope = "row";
+    return el("tr", "", head, el("td", "", value));
+  }));
+  return el("table", "", el("caption", "", title), body);
+}
+
+function renderStats() {
+  const range = document.querySelector("[name=range]:checked").value;
+  const stats = state.stats[range];
+  if (!stats) return;
+  const key = range + JSON.stringify(stats);
+  if ($("charts").dataset.key === key) return;
+  $("charts").dataset.key = key;
+  $("tip").hidden = true;
+
+  const stat = (label, value, note = "") => el("div", "tile", label, el("strong", "", value), el("span", "soft", note));
+  $("tiles").replaceChildren(
+    stat("Sessions", number(stats.sessions), "active in this period"),
+    stat("Work time", duration(stats.ms), "all turns added up"),
+    stat("Estimated cost", `US$${stats.cost.toFixed(2)}`, "open sessions not included"),
+    stat("Lines of code", `+${number(stats.added)} −${number(stats.removed)}`, "open sessions not included"),
+  );
+
+  const days = stats.days.map(({ day, ms }) => {
+    const date = new Date(`${day}T00:00`);
+    return { value: ms, short: date.toLocaleDateString("en-US", { day: "numeric", month: "short" }), name: date.toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" }) };
+  });
+  const hours = stats.hours.map((value, hour) => ({ value, short: `${hour}`, name: `${hour}:00 to ${hour}:59` }));
+  const projects = stats.projects.slice(0, 6);
+  const rest = stats.projects.slice(6).reduce((sum, project) => sum + project.ms, 0);
+  if (rest) projects.push({ name: "Other", ms: rest });
+
+  const charts = [];
+  if (stats.ms && days.length > 1) charts.push(columnChart("Work time by day", days, duration, TIME_STEPS, days.length > 7 ? 7 : 2));
+  if (stats.hours.some(Boolean)) charts.push(columnChart("Claude replies by hour", hours, number, null, 4));
+  if (projects.length) charts.push(projectChart(projects));
+  $("charts").replaceChildren(...(charts.length ? charts : [el("p", "chart box", "No activity in this period.")]));
+  $("tables").hidden = !charts.length;
+  $("tables").lastElementChild.replaceChildren(
+    table("Time by day", days.map((day) => [day.name, duration(day.value)])),
+    table("Replies by hour", hours.filter((hour) => hour.value).map((hour) => [hour.name, number(hour.value)])),
+    table("Time by project", stats.projects.map((project) => [project.name, duration(project.ms)])),
+  );
+}
+
+/* Kickoffs */
+function order(kickoff) {
+  const node = el("li", "order");
+  node.dataset.type = kickoff.type || "";
+  const time = el("span", "soft", ago(kickoff.at));
+  time.dataset.ago = kickoff.at;
+  const what = el("div", "what", el("h3", "", kickoff.title || kickoff.summary || "Kickoff without a description"));
+  const tasks = kickoff.tasks.length ? `${kickoff.tasks.filter((task) => task.done).length}/${kickoff.tasks.length} tasks` : "";
+  const context = [kickoff.branch, tasks].filter(Boolean).join(", ");
+  if (context) what.append(el("p", "soft", context));
+  const pr = el("span");
+  if (kickoff.pr?.url?.startsWith("https://")) {
+    const link = el("a", "", `PR ${kickoff.pr.number}`);
+    Object.assign(link, { href: kickoff.pr.url, target: "_blank", rel: "noreferrer" });
+    pr.append(link);
+  }
+  node.append(el("span", "type", (TYPES[kickoff.type] || "No type").toLowerCase()), what, el("span", "", kickoff.project), el("span", "", kickoff.ticket || ""), pr, time);
+  if (!kickoff.resume) return node;
+  const button = el("button", "", "[copy resume]");
+  button.type = "button";
+  button.onclick = async () => {
+    await navigator.clipboard.writeText(kickoff.resume);
+    button.textContent = "[copied]";
+    setTimeout(() => { button.textContent = "[copy resume]"; }, 2000);
+  };
+  node.append(button);
+  return node;
+}
+
+function renderOrders() {
+  const key = JSON.stringify(state.kickoffs);
+  if ($("board").dataset.key === key) return;
+  $("board").dataset.key = key;
+  $("board").replaceChildren(...state.kickoffs.map(order));
+  const groups = Map.groupBy(state.kickoffs, (kickoff) => TYPES[kickoff.type] || "No type");
+  $("order-counts").textContent = [...groups].map(([type, list]) => `${type}: ${list.length}`).join(", ")
+    || "No kickoffs yet. Start one with /kickoff.";
+}
+
+const systemDark = matchMedia("(prefers-color-scheme: dark)");
+const systemMode = () => (systemDark.matches ? "dark" : "light");
+const currentMode = () => localStorage.getItem("mode") || systemMode();
+
+function applyMode() {
+  document.documentElement.style.colorScheme = currentMode();
+  $("mode").textContent = currentMode() === "dark" ? "Light mode" : "Dark mode";
+  for (const parts of desks.values()) paintScene(parts);
+}
+$("mode").onclick = () => {
+  const next = currentMode() === "dark" ? "light" : "dark";
+  // Back on the system's mode, follow the system again.
+  if (next === systemMode()) localStorage.removeItem("mode");
+  else localStorage.setItem("mode", next);
+  applyMode();
+};
+systemDark.onchange = applyMode;
+applyMode();
+for (const input of document.querySelectorAll("[name=range]")) input.onchange = renderStats;
+// shortcut: browsers allow about six of these per host, share one across tabs if more are ever kept open.
+const events = new EventSource("/events");
+events.onmessage = (event) => {
+  state = JSON.parse(event.data);
+  renderRoom();
+  renderHeadline();
+  renderStats();
+  renderOrders();
+  renderTimes();
+};
+function setOffline(offline) {
+  $("offline").hidden = !offline;
+  document.body.classList.toggle("offline", offline);
+}
+events.onopen = () => setOffline(false);
+events.onerror = () => setOffline(true);
+setInterval(renderTimes, 30000);
+
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+let frame = 0;
+setInterval(() => {
+  if (still.matches || document.hidden) return;
+  frame = 1 - frame;
+  for (const { canvas, session } of desks.values()) drawDesk(canvas, session, frame);
+}, 450);
+</script>
+</body>
+</html>
