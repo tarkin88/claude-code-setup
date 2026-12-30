@@ -32,11 +32,11 @@ Cada uno también se puede usar por separado.
 2. **Desarrollo.** Implementa con TDD, corre lint y tests, y pasa `/review`. Eliges qué hallazgos corregir.
 3. **Cierre.** `/finish` completo, o `--quick` para no repetir la revisión.
 4. **PR.** Comprueba que hiciste push, redacta título y descripción, y publica con `gh` cuando los apruebas, como PR normal o borrador. Si avisas de un push y el PR ya existe, actualiza su descripción sin preguntar y conserva lo que agregaste a mano.
-5. **Tras el merge.** Cuando avisas, confirma el merge en GitHub y te pregunta a qué estado mover el ticket de Jira: `Merge Dev`, `Release` o `Finalizada`. Solo si queda en uno de ellos borra el worktree y la rama local, y se detiene si hay trabajo que se perdería. Al final compara el PR con la documentación del proyecto (mapas de código, arquitectura, API, etc.); si algo quedó atrás, te pregunta qué actualizar y lo prepara en una rama aparte, con su propio PR. También revisa las notas de memoria del proyecto ligadas a la tarea y te pregunta cuáles actualizar o borrar.
+5. **Tras el merge.** Cuando avisas, confirma el merge en GitHub y te pregunta a qué estado mover el ticket de Jira: `Merge Dev`, `Release` o `Finalizada`. Solo si queda en uno de ellos borra el worktree y la rama local, y se detiene si hay trabajo que se perdería. También borra la lista de tareas de la rama. Al final compara el PR con la documentación del proyecto (mapas de código, arquitectura, API, etc.); si algo quedó atrás, te pregunta qué actualizar y lo prepara en una rama aparte, con su propio PR. También revisa las notas de memoria del proyecto ligadas a la tarea y te pregunta cuáles actualizar o borrar.
 
 Sin Jira, el flujo es el mismo pero no crea ni mueve tickets: el plan y los criterios quedan en `.scratch/` o en la sesión.
 
-Al retomar no depende de la memoria de la sesión: deduce la fase del estado de la rama y su PR. Si una fase falla, muestra la salida y se detiene.
+Al retomar no depende de la memoria de la sesión: deduce la fase del estado de la rama y su PR, y corrige la lista de tareas si no coincide con el código. Si una fase falla, muestra la salida y se detiene.
 
 ![Por qué /flow: propone la siguiente fase, publica el PR, actualiza el ticket, borra el worktree y revisa documentación y memoria tras el merge, y retoma donde iba](images/flow-por-que.svg)
 
@@ -47,11 +47,12 @@ Al retomar no depende de la memoria de la sesión: deduce la fase del estado de 
 
 ![Pasos de /kickoff: entrada, preguntas, plan, revisión del plan, ticket en Jira, rama con o sin worktree, y TDD con cierre](images/kickoff.svg)
 
-- **Entrada:** pide tipo, descripción, rama base y si usas worktree. También acepta un ticket existente.
+- **Entrada:** pide tipo, descripción, rama base y si usas worktree. También acepta un ticket existente; si es de otro proyecto de Jira, avisa que solo podrá leerlo.
 - **Plan:** te hace preguntas hasta cerrarlo y define qué test comprueba cada criterio de aceptación. Después, en tareas medianas o grandes, otro agente intenta refutarlo leyendo el código.
 - **Ticket:** busca similares en Jira antes de crear uno, asignado a ti y con criterios comprobables.
 - **Rama:** sigue la convención del repo. Con worktree, enlaza los archivos privados y mueve ahí la sesión.
 - **Implementación:** un criterio a la vez, con su test en rojo antes del código. Al terminar corre lint, los tests relevantes, `/explain-query` si cambiaron consultas importantes, y `/review`.
+- **Lista de tareas:** una por criterio, más las de cierre, en `.scratch/tasks/<rama>.md` del checkout principal (con `/` cambiada por `-`). Se marcan al avanzar y la [línea de estado](../README.md#línea-de-estado) muestra la última hecha, la actual y la siguiente. Si git no ignora la lista, la agrega a `.git/info/exclude`.
 
 </details>
 

@@ -28,7 +28,7 @@ Está pensada para trabajar en español, sobre todo en proyectos Django con Post
 | Subagente `django-reviewer` | Revisa migraciones, ORM, complejidad y estilo, sin modificar archivos. |
 | Subagente `security-auditor` | Busca IDOR, campos expuestos, permisos omitidos e inyección SQL, sin modificar archivos. |
 | Hook `scratch-status.sh` | Al iniciar sesión o tras `/clear`, lista los tickets abiertos en `.scratch/`. |
-| Hook `atlassian-project-only.py` | Deja leer cualquier proyecto de Jira con el MCP de Atlassian, pero escribir solo en el tuyo. |
+| Hook `atlassian-project-only.py` | Deja leer cualquier proyecto de Jira con el MCP de Atlassian, pero escribir solo en el tuyo. Las lecturas se aprueban sin pedirte confirmación. |
 | Hook `ruff-format.sh` | Corrige y formatea cada `.py` que edita Claude, si el proyecto configura ruff. |
 | Reglas de pytest, SQL y migraciones | Se aplican al trabajar con archivos `*.py`, `*.sql` y `**/migrations/*.py`. |
 | [Línea de estado](#línea-de-estado) | Muestra directorio, rama de git, modelo, esfuerzo, contexto, uso de 5 h, duración y avance de las tareas de `/kickoff` (opcional). |

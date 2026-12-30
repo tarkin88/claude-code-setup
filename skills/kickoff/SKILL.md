@@ -19,6 +19,8 @@ Pregunta también, en la misma llamada a AskUserQuestion, si la tarea irá en un
 
 Si `$ARGUMENTS` trae un ticket que ya existe (clave o link de Jira): lee el ticket y deduce de él el tipo, pero **haz igual las preguntas de rama base y worktree**. Salta el paso 3 (no crees otro ticket) y en el paso 4 reutiliza la rama si ya existe: nunca hagas `git checkout` de ella en el checkout actual sin la respuesta de worktree.
 
+Si la clave del ticket no es del `project` de `~/.claude/jira.json`, avísalo antes de seguir: el hook solo deja leerlo, así que no se podrá editar, comentar ni mover, y `/flow` no borrará el worktree ni la rama tras el merge. Pregunta con AskUserQuestion si continuar así o detenerse.
+
 ## 2. Plan
 
 Invoca el skill `mattpocock-skills:grilling` sobre la descripción, para cerrar el plan y el contenido del ticket. Lee el código que toque la tarea antes de preguntar lo que el código ya responde.

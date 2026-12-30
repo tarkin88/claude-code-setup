@@ -69,12 +69,12 @@
 <polyline points="483,500 500,500 500,450 517,450" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
 <rect x="520" y="410" width="200" height="80" rx="9" fill="#eaf2ff" stroke="#2f6fd6" stroke-width="1.5"/>
 <text x="620.0" y="437.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Resumen</text>
-<text x="620.0" y="456.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">ticket, rama</text>
-<text x="620.0" y="474.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">y plan acordado</text>
+<text x="620.0" y="456.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">ticket, rama, plan</text>
+<text x="620.0" y="474.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">y lista de tareas</text>
 <polyline points="723,450 757,450" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
 <rect x="760" y="410" width="200" height="80" rx="9" fill="#eaf2ff" stroke="#2f6fd6" stroke-width="1.5"/>
 <text x="860.0" y="437.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">TDD y cierre</text>
 <text x="860.0" y="456.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">un test en rojo por criterio;</text>
 <text x="860.0" y="474.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">luego lint, tests y /review</text>
-<text x="30" y="568" font-size="13" font-weight="400" fill="#5b6675" text-anchor="start">No hace commit ni push.</text>
+<text x="30" y="568" font-size="13" font-weight="400" fill="#5b6675" text-anchor="start">La línea de estado muestra el avance de las tareas. No hace commit ni push.</text>
 </svg>
