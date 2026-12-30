@@ -122,6 +122,54 @@ class OfficeTest(DashboardTest):
         self.add_transcript("s1", {"type": "assistant", "message": {"content": [ask]}})
         self.assertEqual(self.sessions()[0]["lastAction"], "Ship it?")
 
+    def add_agent(self, name, folder="demo", minutes_ago=0, **meta):
+        agents = self.home / "projects" / folder / "s1" / "subagents"
+        agents.mkdir(parents=True, exist_ok=True)
+        (agents / f"agent-{name}.meta.json").write_text(json.dumps(meta))
+        transcript = agents / f"agent-{name}.jsonl"
+        transcript.write_text("{}\n")
+        moment = time.time() - minutes_ago * 60
+        os.utime(transcript, (moment, moment))
+
+    def test_agents_still_working_in_the_session(self):
+        self.add_session(startedAt=(time.time() - 600) * 1000)
+        self.assertEqual(self.sessions()[0].get("agents"), [])
+        self.add_agent("a", description="Check permissions", agentType="Explore")
+        self.add_agent("b", folder="worktree", agentType="Explore")
+        self.add_agent("c", description="Already done", finished=True)
+        self.add_agent("e", description="Stopped by the user", stoppedByUser=True)
+        self.add_agent("d", description="Cut off in an earlier run", minutes_ago=60)
+        self.assertEqual(
+            self.sessions()[0]["agents"], [{"id": "a", "task": "Check permissions"}, {"id": "b", "task": "Explore"}]
+        )
+
+    def test_agent_stopped_by_claude_leaves_until_it_is_resumed(self):
+        self.add_session()
+        self.add_agent("a", description="Stopped", minutes_ago=10)
+        self.add_agent("b", description="Still working", minutes_ago=10)
+        notice = "<task-notification>\n<task-id>{}</task-id>\n<status>{}</status>\n</task-notification>"
+        for minutes_ago, operation, name, status in [
+            (10, "enqueue", "a", "killed"),
+            (1, "enqueue", "b", "completed</status> it said <status>killed"),
+            (1, "remove", "a", "killed"),
+        ]:
+            moment = datetime.now(timezone.utc) - timedelta(minutes=minutes_ago)
+            record = {"type": "queue-operation", "operation": operation, "timestamp": moment.isoformat()}
+            self.add_transcript("s1", {**record, "content": notice.format(name, status)})
+        self.assertEqual([agent["id"] for agent in self.sessions()[0]["agents"]], ["b"])
+        self.add_agent("a", description="Stopped", minutes_ago=5)
+        self.assertEqual([agent["id"] for agent in self.sessions()[0]["agents"]], ["a", "b"])
+
+    def test_unreadable_agent_does_not_hide_the_session(self):
+        self.add_session()
+        self.add_agent("a", description="Check permissions")
+        self.add_agent("b", description="No transcript yet")
+        folder = self.home / "projects" / "demo" / "s1" / "subagents"
+        (folder / "agent-b.jsonl").unlink()
+        (folder / "agent-c.meta.json").write_text("{")
+        (folder / "agent-c.jsonl").write_text("{}\n")
+        self.assertEqual([agent["id"] for agent in self.sessions()[0].get("agents")], ["a"])
+
     def test_half_written_line_is_read_once_complete(self):
         self.add_session()
         self.add_transcript("s1", {"type": "last-prompt", "lastPrompt": "first"})
@@ -356,6 +404,33 @@ class OfficeTest(DashboardTest):
         self.assertEqual(self.card(), ("feature", None, None, None))
         self.add_transcript("k1", self.on_branch("feature/new"), self.pull(2))
         self.assertEqual(self.card(), ("feature", None, "feature/new", 2))
+
+    def test_repeated_pull_request_of_the_previous_task_is_not_the_new_one(self):
+        for start, *then in [("feature/old", "feature/new"), ("main",)]:
+            with self.subTest(start=start):
+                self.add_kickoff(start[:4], "feature: old", self.on_branch("feature/old"), self.pull(1))
+                self.add_kickoff(start[:4], "feature: new", *map(self.on_branch, then), self.pull(1), gitBranch=start)
+                pulls = {card["id"]: card["pr"] for card in self.kickoffs()}
+                self.assertIsNone(pulls[start[:4]])
+                self.add_transcript(start[:4], self.on_branch("feature/new"), self.pull(2), self.pull(1))
+                pulls = {card["id"]: card["pr"] for card in self.kickoffs()}
+                self.assertEqual(pulls[start[:4]]["number"], 2)
+
+    def test_second_kickoff_of_the_same_ticket_gets_its_pull_request_back(self):
+        branch = "feature/SHOP-7-cart"
+        for start in (branch, "dev"):
+            with self.subTest(start=start):
+                self.add_kickoff(start[:3], "feature: other", self.on_branch("feature/other"), self.pull(1))
+                self.add_kickoff(start[:3], "feature: SHOP-7 cart", self.on_branch(branch), self.pull(2))
+                self.add_kickoff(start[:3], "feature: SHOP-7 cart", self.on_branch(branch), gitBranch=start)
+                self.add_transcript(start[:3], self.pull(1), self.pull(2), self.pull(1))
+                pulls = {card["id"]: card["pr"] for card in self.kickoffs()}
+                self.assertEqual((pulls[start[:3]] or {}).get("number"), 2)
+
+    def test_pull_request_of_a_kickoff_started_on_the_branch_of_its_ticket(self):
+        branch = "feature/SHOP-7-cart"
+        self.add_kickoff("s1", "feature: SHOP-7 cart", self.on_branch(branch), self.pull(1), gitBranch=branch)
+        self.assertEqual(self.kickoffs()[0]["pr"]["number"], 1)
 
     def test_pull_request_of_a_kickoff_on_a_base_branch(self):
         self.add_kickoff("k1", "feature: new", self.on_branch("main"), self.pull(1), gitBranch="main")

@@ -162,12 +162,14 @@ cd ~/.claude && python3 -m unittest discover tests
 
 `/dashboard` levanta un servidor local en `http://127.0.0.1:4747` y abre el browser. Tiene aspecto de terminal, y cada sesión abierta es un panel con un personaje en su oficina, primero quien te necesita:
 
-![Cuatro sesiones en paneles con su oficina en pixel art: una espera una respuesta, otra está en tu turno y dos trabajan](docs/images/dashboard-sessions.png)
+![Cuatro sesiones en paneles con su oficina en pixel art: una espera una respuesta, otra está en tu turno y dos trabajan, tres de ellas con agentes que ayudan](docs/images/dashboard-sessions.png)
 
 - **Needs you:** espera un permiso o una respuesta. El título de la pestaña lleva la cuenta.
 - **Your turn:** terminó y espera tu siguiente mensaje.
 - **Working:** sigue en marcha.
 - **Unknown:** Claude Code escribió un estado que el dashboard no conoce.
+
+Si la sesión tiene agentes trabajando, salen detrás del personaje principal: caminando, frente al pizarrón o en otro escritorio. Se dibujan hasta cinco; el panel dice cuántos son y, al hacer clic, qué hace cada uno. Uno que se corta a medias puede seguir ahí hasta que cierres la sesión.
 
 Cada panel muestra el avance de las tareas de la rama (`.scratch/tasks/`), y el pizarrón de la oficina lleva una nota por tarea, hasta 15: verde si está hecha, amarilla si falta. Al hacer clic salen la lista, la rama y el tiempo de trabajo. Después van las estadísticas de hoy, 7 o 30 días (al lado de la oficina en pantallas anchas) y los últimos 7 kickoffs con su tipo, ticket, rama y PR.
 

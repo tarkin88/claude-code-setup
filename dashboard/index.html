@@ -53,8 +53,9 @@ a { color: inherit; text-underline-offset: .2em; }
 .desk > h3 { z-index: 1; }
 .desk summary { cursor: pointer; list-style: none; }
 .desk summary::-webkit-details-marker { display: none; }
-.scene { height: 184px; border-bottom: 1px solid var(--line); background-repeat: no-repeat, repeat-x; background-position: center top; background-size: 640px 184px, 64px 184px; image-rendering: pixelated; }
+.scene { position: relative; overflow: hidden; height: 184px; border-bottom: 1px solid var(--line); background-repeat: no-repeat, repeat-x; background-position: center top; background-size: 640px 184px, 64px 184px; image-rendering: pixelated; }
 .desk canvas { display: block; width: 160px; height: 152px; margin: 0 auto; position: relative; top: 28px; image-rendering: pixelated; }
+.desk .crew { position: absolute; top: 0; left: calc(50% - 320px); width: 640px; height: 184px; }
 .plate { padding: .75rem 1.5ch 0; }
 .plate p { overflow-wrap: anywhere; }
 .status { font-weight: 700; }
@@ -139,6 +140,7 @@ td, th { text-align: left; font-weight: 400; padding: 0 3ch 0 0; }
   #theme { float: none; justify-content: flex-start; margin: 0 0 .75rem; }
   .scene { height: 138px; background-size: 480px 138px, 48px 138px; }
   .desk canvas { width: 120px; height: 114px; top: 21px; }
+  .desk .crew { left: calc(50% - 240px); width: 480px; height: 138px; }
 }
 </style>
 </head>
@@ -217,6 +219,7 @@ function duration(ms) {
   return `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ""}`;
 }
 
+let frame = 0, step = 0;
 const number = (value) => value.toLocaleString("en-US");
 
 /* Pixel art */
@@ -311,6 +314,52 @@ function drawDesk(canvas, session, frame) {
   }
 }
 
+/* The rest of the crew: [x, feet, pose] */
+const WALK = { from: 33, to: 117 };
+const SPOTS = [[105, 36, "board"], [36, 37, "desk"], [118, 36, "board"]];
+
+function drawHelper(px, x, feet, pose, name, step) {
+  const seed = hash(name);
+  const skin = SKINS[(seed >>> 2) % 5], hair = HAIRS[(seed >>> 6) % 6], shirt = SHIRTS[(seed >>> 11) % 6];
+  const top = feet - 23, left = pose === "left", side = left || pose === "right";
+  px(x, feet, 11, 1, "rgba(35, 42, 46, .25)");
+  if (pose !== "desk") {
+    const stride = side && step % 2 ? 1 : 0;
+    px(x + 2 - stride, feet - 6, 3, 6, INK); px(x + 6 + stride, feet - 6, 3, 6, INK);
+  }
+  px(x, top + 9, 11, 9, INK); px(x + 1, top + 10, 9, 7, shirt);
+  px(x, top, 11, 10, INK); px(x + 1, top + 1, 9, 8, skin);
+  px(x + 1, top + 1, 9, 3, hair);
+  if (pose === "board") {
+    px(x + 1, top + 4, 9, 3, hair);
+    const up = step % 12 < 6 ? 0 : 2;
+    px(x + 9, top + 5 + up, 3, 7, INK); px(x + 10, top + 6 + up, 1, 5, shirt); px(x + 10, top + 4 + up, 1, 2, skin);
+  } else if (side) {
+    px(left ? x + 7 : x + 1, top + 4, 3, 3, hair);
+    px(left ? x + 2 : x + 8, top + 5, 1, 2, INK);
+    px(left ? x + 3 : x + 5, top + 12, 3, 4, "#fdf6e3");
+  } else {
+    px(x + 3, top + 5, 1, 2, INK); px(x + 7, top + 5, 1, 2, INK);
+    px(x - 4, feet - 8, 19, 3, INK); px(x - 3, feet - 7, 17, 1, "#d08a4e");
+    px(x - 3, feet - 5, 2, 5, INK); px(x + 12, feet - 5, 2, 5, INK);
+    px(x + 1, feet - 13, 9, 6, INK); px(x + 2, feet - 12, 7, 4, "#9da9a0");
+    px(x - 1, feet - 9 - (step % 6 < 3), 2, 2, skin); px(x + 10, feet - 9 - (step % 6 >= 3), 2, 2, skin);
+  }
+}
+
+function drawCrew({ crew, session }, step) {
+  crew.getContext("2d").clearRect(0, 0, crew.width, crew.height);
+  const px = brush(crew);
+  const [walker, ...others] = session.agents;
+  const walkers = [walker, ...others.splice(SPOTS.length, 1)].filter(Boolean);
+  others.slice(0, SPOTS.length).forEach(({ id }, i) => drawHelper(px, ...SPOTS[i], id, step));
+  const length = WALK.to - WALK.from;
+  walkers.forEach(({ id }, i) => {
+    const at = (step + hash(session.id) + i * length) % (2 * length);
+    drawHelper(px, at < length ? WALK.from + at : WALK.to - (at - length), 40, at < length ? "right" : "left", id, step >> 1);
+  });
+}
+
 function themeColor(name) {
   const probe = el("i");
   probe.style.color = `var(--${name})`;
@@ -389,13 +438,13 @@ function paintScene(parts) {
 /* Desks */
 function createDesk() {
   const parts = {
-    node: el("li", "desk box"), scene: el("div", "scene"), canvas: Object.assign(el("canvas"), { width: 40, height: 38 }), name: el("h3"), project: el("p", "soft"),
+    node: el("li", "desk box"), scene: el("div", "scene"), canvas: Object.assign(el("canvas"), { width: 40, height: 38 }), crew: Object.assign(el("canvas", "crew"), { width: 160, height: 46 }), team: el("p", "soft"), name: el("h3"), project: el("p", "soft"),
     status: el("p", "status"), bar: el("span"), progress: el("span"), now: el("p", "now"), more: el("div", "more"),
   };
   parts.scene.setAttribute("aria-hidden", "true");
-  parts.scene.append(parts.canvas);
+  parts.scene.append(parts.crew, parts.canvas);
   parts.bar.setAttribute("aria-hidden", "true");
-  const plate = el("div", "plate", parts.project, parts.status, el("p", "meter", parts.bar, parts.progress), parts.now, el("p", "toggle"));
+  const plate = el("div", "plate", parts.project, parts.status, el("p", "meter", parts.bar, parts.progress), parts.team, parts.now, el("p", "toggle"));
   parts.node.append(parts.name, el("details", "", el("summary", "", parts.scene, plate), parts.more));
   return parts;
 }
@@ -414,6 +463,7 @@ function currentLine(session) {
 }
 
 function updateDesk(parts, session) {
+  session.agents ??= []; // A server started before an update still sends the old data.
   parts.session = session;
   parts.node.dataset.state = session.state;
   setText(parts.name, session.name || "Unnamed session");
@@ -423,13 +473,17 @@ function updateDesk(parts, session) {
   setText(parts.bar, session.tasks.length ? meter(done, session.tasks.length) : "");
   setText(parts.progress, session.tasks.length ? `${done}/${session.tasks.length} tasks` : "no task list");
   setText(parts.now, currentLine(session));
+  parts.team.hidden = !session.agents.length;
+  setText(parts.team, `+${session.agents.length} ${session.agents.length === 1 ? "agent" : "agents"} helping`);
   const more = [];
+  if (session.agents.length) more.push(el("p", "", "Agents:"), ...session.agents.map(({ task }) => el("p", "", `> ${task}`)));
   if (session.tasks.length) more.push(el("ul", "", ...session.tasks.map((task) => el("li", task.done ? "done" : "", task.name, el("span", "sr", task.done ? ", done" : ", pending")))));
   if (session.lastAction) more.push(el("p", "", `Last action: ${session.lastAction}`));
   if (session.branch) more.push(el("p", "", `Branch: ${session.branch}`));
   more.push(el("p", "", `Work time: ${duration(session.workMs)}`));
   parts.more.replaceChildren(...more);
-  drawDesk(parts.canvas, session, 0);
+  drawDesk(parts.canvas, session, frame);
+  drawCrew(parts, step);
   const tasksKey = JSON.stringify(session.tasks);
   if (parts.tasksKey !== tasksKey) {
     parts.tasksKey = tasksKey;
@@ -650,12 +704,15 @@ events.onerror = () => setOffline(true);
 setInterval(renderTimes, 30000);
 
 const still = matchMedia("(prefers-reduced-motion: reduce)");
-let frame = 0;
 setInterval(() => {
   if (still.matches || document.hidden) return;
-  frame = 1 - frame;
-  for (const { canvas, session } of desks.values()) drawDesk(canvas, session, frame);
-}, 450);
+  step += 1;
+  frame = Math.floor(step / 3) % 2;
+  for (const parts of desks.values()) {
+    if (step % 3 === 0) drawDesk(parts.canvas, parts.session, frame);
+    drawCrew(parts, step);
+  }
+}, 150);
 </script>
 </body>
 </html>

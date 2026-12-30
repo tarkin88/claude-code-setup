@@ -42,6 +42,11 @@ COMMAND = re.compile(
     re.DOTALL,
 )
 
+STOPPED = re.compile(
+    r"<task-id>(\w+)</task-id>(?:(?!<status>).)*<status>(?:killed|stopped|failed)</status>",
+    re.DOTALL,
+)
+
 
 def is_alive(pid):
     # shortcut: a recycled pid passes as alive, compare procStart if ghost sessions ever show up
@@ -80,6 +85,27 @@ def read_tasks(checkout, branch):
         {"name": name, "done": mark != " "}
         for mark, name in re.findall(r"^- \[([ xX])\] (.+)", text, re.MULTILINE)
     ]
+
+
+def read_agents(folders, started, stopped):
+    """The subagents still working, by the files Claude Code keeps for each one."""
+    found = []
+    for folder in folders:
+        for file in folder.glob("agent-*.meta.json"):
+            name = file.name[: -len(".meta.json")]
+            try:
+                data = json.loads(file.read_text(encoding="utf-8"))
+                # shortcut: one cut off without a notice stays until the session closes.
+                touched = file.with_name(f"{name}.jsonl").stat().st_mtime * 1000
+                over = data.get("finished") or data.get("stoppedByUser")
+                # Its last lines reach the disk just after the notice, hence the margin.
+                since = max(started, stopped.get(name[len("agent-") :], 0) + 2000)
+                if not over and touched >= since:
+                    task = data.get("description") or data.get("agentType")
+                    found.append({"id": name[len("agent-") :], "task": task})
+            except (OSError, *MALFORMED):
+                continue
+    return sorted(found, key=lambda agent: agent["id"])
 
 
 def describe(tool):
@@ -125,6 +151,7 @@ class Transcript:
         b'"pr-link"',
         b'"cost-state"',
         b'"turn_duration"',
+        b'"queue-operation"',
     )
 
     def __init__(self, path):
@@ -136,6 +163,8 @@ class Transcript:
         self.last_prompt = self.last_action = self.title = self.kickoff = self.pr = None
         self.branch = self.current = self.created_ticket = self.previous_branch = None
         self.create_calls = set()
+        self.stopped = {}
+        self.seen_prs, self.earlier_prs = set(), set()
         self.cwd = self.moment = None
         self.usage = {}
         self.replies = set()
@@ -165,10 +194,16 @@ class Transcript:
             self.last_prompt = record.get("lastPrompt") or self.last_prompt
         elif kind == "ai-title":
             self.title = record.get("aiTitle")
-        elif kind == "pr-link" and self.is_task_pr():
+        elif kind == "pr-link" and self.is_task_pr(record.get("prUrl")):
             self.pr = {"number": record.get("prNumber"), "url": record.get("prUrl")}
+        if kind == "pr-link":
+            self.seen_prs.add(record.get("prUrl"))
         self.follow_branch(record.get("gitBranch"))
         self.measure(record)
+        if kind == "queue-operation" and record.get("operation") == "enqueue":
+            notice = STOPPED.search(record.get("content") or "")
+            if notice:
+                self.stopped[notice[1]] = self.moment.timestamp() * 1000
         message = record.get("message")
         content = message.get("content") if isinstance(message, dict) else None
         if isinstance(content, str):
@@ -176,7 +211,9 @@ class Transcript:
         for block in content or []:
             self.read_block(block, record)
 
-    def is_task_pr(self):
+    def is_task_pr(self, url):
+        if url in self.earlier_prs:
+            return False
         if not self.branch and (self.previous_branch or "") not in BASE_BRANCHES:
             return False  # Still on the branch of the work before the kickoff.
         return not self.pr or self.current == self.branch
@@ -252,19 +289,18 @@ class Transcript:
 
     def read_command(self, command, args, record):
         branch, asked = record.get("gitBranch"), ticket_in(args)
+        same_task = asked and (
+            asked == self.ticket or names(self.branch, asked) or names(branch, asked)
+        )
         # shortcut: "/flow <description>" without its type passes as a follow-up, nothing tells it from "ya hice push".
         resumes = (
-            command == "flow"
-            and not split_type(args)[0]
-            and (
-                asked in (None, self.ticket)
-                or names(self.branch, asked)
-                or names(branch, asked)
-            )
+            command == "flow" and not split_type(args)[0] and (not asked or same_task)
         )
         if resumes and self.kickoff:
             return
         if not resumes:
+            own_pr = {self.pr["url"]} if same_task and self.pr else set()
+            self.earlier_prs = self.seen_prs - own_pr
             self.previous_branch = branch
             self.branch = self.created_ticket = self.pr = None
             self.create_calls.clear()
@@ -321,6 +357,11 @@ class Office:
             "project": checkout.name,
             "branch": branch,
             "tasks": read_tasks(checkout, branch),
+            "agents": read_agents(
+                (self.home / "projects").glob(f"*/{data['sessionId']}/subagents"),
+                data.get("startedAt") or 0,
+                transcript.stopped if transcript else {},
+            ),
             "lastPrompt": transcript and transcript.last_prompt,
             "lastAction": transcript and transcript.last_action,
             "workMs": sum(day["ms"] for day in transcript.usage.values())
