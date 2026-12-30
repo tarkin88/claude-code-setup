@@ -1,3 +1,5 @@
+import contextlib
+import errno
 import http.client
 import json
 import os
@@ -62,6 +64,7 @@ class OfficeTest(DashboardTest):
         for status, expected in [
             ("waiting", "needs-you"),
             ("idle", "your-turn"),
+            ("shell", "your-turn"),
             ("busy", "working"),
             ("something-new", "unknown"),
             (None, "unknown"),
@@ -71,11 +74,10 @@ class OfficeTest(DashboardTest):
                 self.assertEqual(self.sessions()[0].get("state"), expected)
 
     def test_session_details(self):
-        self.add_session(name="Fix login", statusUpdatedAt=1700000000000, waitingFor="input needed")
+        self.add_session(name="Fix login", statusUpdatedAt=1700000000000)
         session = self.sessions()[0]
         self.assertEqual(session.get("name"), "Fix login")
         self.assertEqual(session.get("since"), 1700000000000)
-        self.assertEqual(session.get("waitingFor"), "input needed")
         self.assertEqual(session.get("project"), "home")
 
     def test_tasks_of_the_session_branch(self):
@@ -147,11 +149,11 @@ class OfficeTest(DashboardTest):
     def kickoffs(self):
         return self.office.state()["kickoffs"]
 
-    def test_five_latest_kickoffs_one_per_session(self):
-        for day in range(1, 8):
+    def test_seven_latest_kickoffs_one_per_session(self):
+        for day in range(1, 10):
             self.add_kickoff(f"k{day}", "feature: x", timestamp=f"2026-01-0{day}T10:00:00.000Z")
-        self.add_kickoff("k3", "feature: again", timestamp="2026-01-09T10:00:00.000Z", command="flow")
-        self.assertEqual([k["id"] for k in self.kickoffs()], ["k3", "k7", "k6", "k5", "k4"])
+        self.add_kickoff("k3", "feature: again", timestamp="2026-01-10T10:00:00.000Z", command="flow")
+        self.assertEqual([k["id"] for k in self.kickoffs()], ["k3", "k9", "k8", "k7", "k6", "k5", "k4"])
 
     def test_kickoff_type(self):
         cases = {
@@ -348,6 +350,22 @@ class OfficeTest(DashboardTest):
         self.add_transcript("k1", self.on_branch("dev"), self.on_branch("feature/new"), self.pull(2))
         self.assertEqual(self.card(), ("feature", None, "feature/new", 2))
 
+    def test_pull_request_of_the_starting_branch_is_not_the_task_one(self):
+        self.add_kickoff("k1", "feature: new", self.on_branch("feature/old"), gitBranch="feature/old")
+        self.add_transcript("k1", self.pull(1))
+        self.assertEqual(self.card(), ("feature", None, None, None))
+        self.add_transcript("k1", self.on_branch("feature/new"), self.pull(2))
+        self.assertEqual(self.card(), ("feature", None, "feature/new", 2))
+
+    def test_pull_request_of_a_kickoff_on_a_base_branch(self):
+        self.add_kickoff("k1", "feature: new", self.on_branch("main"), self.pull(1), gitBranch="main")
+        self.assertEqual(self.card(), ("feature", None, None, 1))
+
+    def test_flow_with_a_type_starts_clean(self):
+        self.add_kickoff("k1", "feature: SHOP-1 export", self.on_branch("feature/shop-1-export"), self.pull(1))
+        self.add_kickoff("k1", "bugfix: totals", command="flow", gitBranch="feature/shop-1-export")
+        self.assertEqual(self.card(), ("bugfix", None, None, None))
+
     def test_flow_resuming_a_branch_keeps_it(self):
         self.add_transcript("k1", self.on_branch("feature/export"), self.pull(1))
         self.add_kickoff("k1", "", command="flow", gitBranch="feature/export")
@@ -450,7 +468,10 @@ class ServerTest(DashboardTest):
         return connection.getresponse()
 
     def next_state(self, stream):
+        deadline = time.monotonic() + 5
         for line in stream:
+            if time.monotonic() > deadline:
+                self.fail("no new state in 5 seconds")
             if line.startswith(b"data: "):
                 return json.loads(line[6:])["sessions"][0]["state"]
 
@@ -496,14 +517,21 @@ class ServerTest(DashboardTest):
         with socket.create_server(("127.0.0.1", 0)) as other:
 
             def greet():
-                client, _ = other.accept()
-                with client:
-                    client.sendall(b"SSH-2.0-demo\r\n")
+                with contextlib.suppress(OSError):
+                    while True:
+                        client, _ = other.accept()
+                        with client, contextlib.suppress(OSError):
+                            client.sendall(b"SSH-2.0-demo\r\n")
 
             threading.Thread(target=greet, daemon=True).start()
             result = self.launch(other.getsockname()[1])
         self.assertIn("Could not use port", result.stderr)
         self.assertNotIn("Traceback", result.stderr)
+
+    def test_port_held_on_every_interface(self):
+        with socket.create_server(("0.0.0.0", 0)) as other, self.assertRaises(OSError) as caught:
+            server.Server(self.home, other.getsockname()[1]).server_close()
+        self.assertEqual(caught.exception.errno, errno.EADDRINUSE)
 
 
 if __name__ == "__main__":

@@ -10,7 +10,6 @@
   /* Everforest, medium contrast */
   color-scheme: light dark;
   --page: light-dark(#efebd4, #232a2e);
-  --panel: light-dark(#fdf6e3, #2d353b);
   --track: light-dark(#e6e2cc, #475258);
   --grid: light-dark(#e0dcc7, #475258);
   --ink: light-dark(#5c6a72, #d3c6aa);
@@ -26,150 +25,163 @@
   --wall: light-dark(#e6e2cc, #475258);
   --trim: light-dark(#fdf6e3, #859289);
   --sky: light-dark(#7fbbb3, #3a515d);
-  --font: Verdana, "DejaVu Sans", Geneva, sans-serif;
 }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
-body { background: var(--page); color: var(--ink); font: .875rem/1.5 var(--font); }
-main { padding: 1.75rem clamp(1rem, 2.5vw, 4rem) 4rem; }
-h1 { font-size: clamp(1.5rem, 3.5vw, 2.25rem); line-height: 1.15; letter-spacing: -.03em; }
-h2 { font-size: 1.25rem; letter-spacing: -.02em; }
-h3 { font-size: .9375rem; line-height: 1.35; overflow-wrap: anywhere; }
+body { background: var(--page); color: var(--ink); font: 1rem/1.55 ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; }
+main { padding: 1rem clamp(.75rem, 1.5vw, 2rem) 4rem; }
+h1, h2, h3 { font-size: 1em; overflow-wrap: anywhere; }
+h1 { font-size: 1.75rem; line-height: 1.3; }
 ul { list-style: none; padding: 0; }
-.soft { color: var(--ink-soft); }
-.panel { background: var(--panel); border: 3px solid var(--line); }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+button, select { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 a { color: inherit; text-underline-offset: .2em; }
-:focus-visible { outline: 3px solid var(--data); outline-offset: 2px; }
-#counts { margin-top: .35rem; }
-#offline { margin-bottom: 1rem; padding: .75rem 1rem; background: var(--alert); color: var(--on-alert); }
+.soft { color: var(--ink-soft); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+:focus-visible { outline: 2px solid var(--data); outline-offset: 2px; }
+.prompt b { color: var(--ink); }
+.prompt i { display: inline-block; width: 1ch; height: 1.1em; background: var(--ink); vertical-align: text-bottom; animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .prompt i { animation: none; } }
+#offline { margin-top: .75rem; padding: .25rem 1ch; background: var(--alert); color: var(--on-alert); }
 .offline #room { opacity: .45; }
 
-#room { border: 4px solid var(--line); image-rendering: pixelated; background-size: 64px 64px; }
-#wall { height: 128px; background-size: 640px 128px; background-position: center top; image-rendering: pixelated; }
-#desks { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 1.5rem 1.25rem; padding: 0 1.25rem 1.5rem; margin-top: -1.5rem; }
-.desk { width: min(100%, 19rem); }
+.box { position: relative; border: 1px solid var(--line); padding: 1.25rem 2ch 1rem; margin-top: 1.5rem; }
+.box > h2, .box > h3, .title { position: absolute; top: -.8em; left: 1ch; max-width: calc(100% - 2ch); padding: 0 1ch; background: var(--page); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+#desks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr)); align-items: start; gap: 1.25rem 2ch; }
+.desk { margin-top: .25rem; padding: 0 0 .75rem; }
+.desk > h3 { z-index: 1; }
 .desk summary { cursor: pointer; list-style: none; }
 .desk summary::-webkit-details-marker { display: none; }
-.desk canvas { display: block; width: 200px; height: 190px; margin: 0 auto; image-rendering: pixelated; }
-.plate { padding: .75rem .875rem; }
-.desk[data-state="needs-you"] .plate { border-color: var(--alert); }
+.scene { height: 184px; border-bottom: 1px solid var(--line); background-repeat: no-repeat, repeat-x; background-position: center top; background-size: 640px 184px, 64px 184px; image-rendering: pixelated; }
+.desk canvas { display: block; width: 160px; height: 152px; margin: 0 auto; position: relative; top: 28px; image-rendering: pixelated; }
+.plate { padding: .75rem 1.5ch 0; }
+.plate p { overflow-wrap: anywhere; }
 .status { font-weight: 700; }
-[data-state="needs-you"] .status { display: inline-block; margin: .2rem 0; padding: 0 .4rem; background: var(--alert); color: var(--on-alert); }
-.status::before { content: ""; display: inline-block; width: .7rem; height: .7rem; margin-right: .4rem; background: var(--ink-soft); }
-[data-state="needs-you"] .status::before { content: none; }
-[data-state="your-turn"] .status::before { background: var(--ready); }
-[data-state="working"] .status::before { background: var(--data); }
-.bar { display: flex; gap: 2px; margin-top: .5rem; }
-.bar i { flex: 1; height: 10px; background: var(--track); box-shadow: inset 0 0 0 1px var(--ink-soft); }
-.bar i.done { background: var(--ink); }
-.now { margin-top: .5rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-.toggle { margin-top: .5rem; min-height: 1.5rem; font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
-.toggle::after { content: "Show details"; }
-[open] .toggle::after { content: "Hide details"; }
-.more { margin-top: -3px; padding: .75rem .875rem; overflow-wrap: anywhere; }
-.more li { position: relative; padding-left: 1.4rem; }
-.more li::before { content: ""; position: absolute; left: 0; top: .3rem; width: .8rem; height: .8rem; border: 2px solid var(--ink); }
-.more li.done::before { background: var(--ink); }
-.more p { margin-top: .5rem; }
-#empty { width: 100%; max-width: 34rem; padding: 1.25rem; margin-top: 3rem; }
+.status::before { content: "● "; color: var(--ink-soft); }
+[data-state="your-turn"] .status::before { color: var(--ready); }
+[data-state="working"] .status::before { color: var(--data); }
+[data-state="needs-you"] { border-color: var(--alert); box-shadow: 0 0 0 1px var(--alert); }
+[data-state="needs-you"] .status { display: inline-block; padding: 0 1ch; background: var(--alert); color: var(--on-alert); }
+[data-state="needs-you"] .status::before { content: "! "; color: inherit; }
+.meter span { white-space: nowrap; }
+.now { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.toggle::after { content: "[+] details"; }
+[open] .toggle::after { content: "[-] details"; }
+.toggle { color: var(--ink-soft); }
+.more { margin: .75rem 1.5ch 0; padding-top: .75rem; border-top: 1px dashed var(--line); overflow-wrap: anywhere; }
+.more li::before { content: "[ ] "; }
+.more li.done::before { content: "[x] "; }
 
-.section { margin-top: 2.5rem; }
-.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
-#theme { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
-#theme select, #theme button { min-height: 2.75rem; padding: 0 .75rem; font: inherit; color: var(--ink); cursor: pointer; }
-#theme select { margin-left: .5rem; }
 @media (min-width: 110rem) {
-  #overview { display: grid; grid-template-columns: 3fr 2fr; gap: 2rem; }
-  #overview .section { margin-top: 0; }
-  #overview #tiles { grid-template-columns: 1fr 1fr; }
+  #overview { display: grid; grid-template-columns: 3fr 2fr; gap: 2ch; }
 }
-@media (min-width: 150rem) { #overview #tiles { grid-template-columns: repeat(4, 1fr); } }
-fieldset { border: 0; padding: 0 0 0 3px; display: flex; }
+fieldset { border: 0; padding: 0; display: flex; gap: 1ch; }
 fieldset label { position: relative; }
-fieldset input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
-fieldset span { display: flex; align-items: center; min-height: 2.75rem; padding: 0 1rem; margin-left: -3px; }
+fieldset input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+fieldset span { display: block; padding: .25rem 1ch; }
 fieldset input:checked + span { background: var(--ink); color: var(--page); font-weight: 700; }
-fieldset input:focus-visible + span { outline: 3px solid var(--data); outline-offset: 2px; }
-#tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem; }
-.tile { padding: .875rem 1rem; }
-.tile strong { display: block; font-size: 1.625rem; line-height: 1.3; letter-spacing: -.03em; }
-#charts { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1rem; }
-.chart { flex: 1 1 20rem; min-width: 0; padding: 1rem; }
-.plot { position: relative; height: 11rem; margin: 1rem 0 0 3.25rem; }
+fieldset input:focus-visible + span { outline: 2px solid var(--data); outline-offset: 2px; }
+#tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .75rem 3ch; margin: .75rem 0 .5rem; }
+.tile strong { display: block; font-size: 1.75rem; line-height: 1.3; }
+#charts { display: flex; flex-wrap: wrap; gap: 0 2ch; }
+.chart { flex: 1 1 20rem; min-width: 0; container-type: inline-size; }
+.plot { position: relative; height: 9rem; margin: .5rem 0 0 8ch; }
 .tick { position: absolute; left: 0; right: 0; border-top: 1px solid var(--grid); }
-.tick span { position: absolute; right: calc(100% + .5rem); top: -.65rem; font-size: .75rem; color: var(--ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tick span, .xaxis { font-size: .875rem; }
+.tick span { position: absolute; right: calc(100% + 1ch); top: -.8em; color: var(--ink-soft); white-space: nowrap; }
 .columns { position: absolute; inset: 0; display: flex; }
 .column { flex: 1; display: flex; align-items: flex-end; justify-content: center; padding: 0 1px; }
-.column i { width: 100%; max-width: 24px; background: var(--data); border-radius: 4px 4px 0 0; }
-.column:hover i, .row:hover i { background: var(--ink); }
-.xaxis { display: flex; margin: .35rem 0 0 3.25rem; height: 1.25rem; font-size: .75rem; color: var(--ink-soft); }
+.column i { width: 100%; max-width: 24px; background: repeating-linear-gradient(to top, var(--data) 0 6px, transparent 6px 8px); }
+.column:hover i, .row:hover i { filter: brightness(1.25); }
+.xaxis { display: flex; margin: .35rem 0 0 8ch; height: 1.3rem; color: var(--ink-soft); }
 .xaxis span { flex: 1; display: flex; justify-content: center; white-space: nowrap; width: 0; overflow: visible; }
-.row { display: grid; grid-template-columns: minmax(0, 8rem) 1fr; align-items: center; gap: .25rem .75rem; padding: .35rem 0; }
+.row { display: grid; grid-template-columns: minmax(0, 16ch) 1fr; gap: 0 1ch; align-items: center; }
 .row > span:first-child { overflow-wrap: anywhere; }
-.row div { display: flex; align-items: center; gap: .5rem; white-space: nowrap; }
-.row i { height: 16px; min-width: 2px; background: var(--data); border-radius: 0 4px 4px 0; }
-#tip { position: fixed; z-index: 2; pointer-events: none; padding: .35rem .6rem; background: var(--ink); color: var(--page); font-size: .8125rem; }
+.row div { display: flex; align-items: center; gap: 1ch; white-space: nowrap; }
+.row i { flex: none; height: 12px; min-width: 4px; background: repeating-linear-gradient(to right, var(--data) 0 6px, transparent 6px 8px); }
+@container (max-width: 26rem) { .row { grid-template-columns: 1fr; } }
+#tip { position: fixed; z-index: 2; pointer-events: none; padding: .1rem 1ch; background: var(--ink); color: var(--page); }
 #tip b { display: block; }
-#tables { margin-top: 1rem; }
-#tables summary { min-height: 2.75rem; display: inline-flex; align-items: center; cursor: pointer; text-decoration: underline; text-underline-offset: .2em; }
-#tables > div { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem 3rem; }
-table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
-caption { text-align: left; font-weight: 700; padding-bottom: .25rem; }
-td, th { text-align: left; font-weight: 400; padding: .15rem 1.5rem .15rem 0; border-bottom: 1px solid var(--grid); }
+#tables summary { padding: .5rem 0 0; list-style: none; cursor: pointer; color: var(--ink-soft); }
+#tables > div { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem 4ch; margin-top: .5rem; }
+table { border-collapse: collapse; }
+caption { text-align: left; font-weight: 700; }
+td, th { text-align: left; font-weight: 400; padding: 0 3ch 0 0; }
 
-#board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr)); gap: 1rem; }
-.order { display: flex; flex-direction: column; gap: .5rem; padding: 1rem; border-top-width: 12px; }
-.order[data-type="feature"] { border-top-color: var(--data); }
-.order[data-type="bugfix"] { border-top-color: var(--bugfix); }
-.order[data-type="hotfix"] { border-top-color: var(--alert); }
-.order p { overflow-wrap: anywhere; }
-.order .now { margin: 0; }
-.order button { margin-top: auto; min-height: 2.75rem; font: 700 .8125rem var(--font); color: var(--ink); background: var(--page); border: 0; cursor: pointer; }
-.order button:hover { background: var(--grid); }
+.order { display: grid; grid-template-columns: 10ch minmax(0, 1fr) 16ch 12ch 10ch 12ch auto; gap: 0 2ch; align-items: baseline; padding: .3rem 0; }
+.order + .order { border-top: 1px dashed var(--grid); }
+.order h3 { font-weight: 700; }
+.order > * { min-width: 0; overflow-wrap: anywhere; }
+.type::before { content: "■ "; color: var(--ink-soft); }
+[data-type="feature"] .type::before { color: var(--data); }
+[data-type="bugfix"] .type::before { color: var(--bugfix); }
+[data-type="hotfix"] .type::before { color: var(--alert); }
+.order button { padding: .2rem 0; white-space: nowrap; }
+.order button:hover, #bar button:hover { text-decoration: underline; }
+@media (max-width: 60rem) {
+  .order { display: flex; flex-wrap: wrap; }
+  .order .what { flex: 1 0 100%; order: -1; }
+}
+
+#bar { position: fixed; z-index: 1; inset: auto 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 2ch; background: var(--track); }
+#bar > b { padding: .35rem 1.5ch; background: var(--ready); color: var(--on-alert); }
+#bar nav { display: flex; gap: 2ch; }
+#bar nav a { padding: .35rem 0; text-decoration: none; }
+#bar nav a:hover { text-decoration: underline; }
+#theme { float: right; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .5rem 1.5ch; margin-left: 2ch; }
+#theme select, #theme button { min-height: 2.25rem; padding: 0 1.25ch; border: 1px solid var(--line); }
+#theme select { margin-left: .5ch; }
+#theme button:hover, #theme select:hover { background: var(--track); }
+@media (max-width: 40rem) {
+  #bar > b { display: none; }
+  #bar nav { padding-left: 1.5ch; }
+  #theme { float: none; justify-content: flex-start; margin: 0 0 .75rem; }
+  .scene { height: 138px; background-size: 480px 138px, 48px 138px; }
+  .desk canvas { width: 120px; height: 114px; top: 21px; }
+}
 </style>
 </head>
 <body>
 <main>
-  <header class="head">
-    <div>
-      <h1 id="headline" role="status">Opening the office</h1>
-      <p id="counts" class="soft"></p>
-    </div>
+  <header>
     <div id="theme">
-      <label>Palette<select class="panel"><option>Everforest</option></select></label>
-      <button id="mode" class="panel" type="button"></button>
+      <label>theme <select><option>Everforest</option></select></label>
+      <button id="mode" type="button"></button>
     </div>
+    <p class="prompt soft" aria-hidden="true">~/.claude <b>❯</b> dashboard --watch <i></i></p>
+    <h1 id="headline" role="status">Opening the office</h1>
+    <p id="counts" class="soft"></p>
+    <p id="offline" role="alert" hidden>The server stopped responding. Run /dashboard in Claude Code to start it again.</p>
   </header>
-  <p id="offline" role="alert" hidden>The server stopped responding. Run /dashboard in Claude Code to start it again.</p>
-
   <div id="overview">
-  <section id="room" aria-label="Open sessions">
-    <div id="wall"></div>
-    <ul id="desks"></ul>
-  </section>
-
-  <section class="section" aria-labelledby="stats-title">
-    <div class="head">
-      <h2 id="stats-title">Stats</h2>
+    <section id="room" class="box" aria-labelledby="room-title">
+      <h2 id="room-title">sessions</h2>
+      <ul id="desks"></ul>
+    </section>
+    <section id="stats" class="box" aria-labelledby="stats-title">
+      <h2 id="stats-title">stats</h2>
       <fieldset>
         <legend class="sr">Period</legend>
-        <label><input type="radio" name="range" value="1"><span class="panel">Today</span></label>
-        <label><input type="radio" name="range" value="7" checked><span class="panel">7 days</span></label>
-        <label><input type="radio" name="range" value="30"><span class="panel">30 days</span></label>
+        <label><input type="radio" name="range" value="1"><span>today</span></label>
+        <label><input type="radio" name="range" value="7" checked><span>7 days</span></label>
+        <label><input type="radio" name="range" value="30"><span>30 days</span></label>
       </fieldset>
-    </div>
-    <div id="tiles"></div>
-    <div id="charts"></div>
-    <details id="tables"><summary>View data as tables</summary><div></div></details>
-  </section>
+      <div id="tiles"></div>
+      <div id="charts"></div>
+      <details id="tables"><summary>[+] view data as tables</summary><div></div></details>
+    </section>
   </div>
-
-  <section class="section">
-    <div class="head"><h2>Latest kickoffs</h2><p id="order-counts" class="soft"></p></div>
+  <section id="kickoffs" class="box">
+    <h2>latest kickoffs</h2>
+    <p id="order-counts" class="soft"></p>
     <ul id="board"></ul>
   </section>
 </main>
+<footer id="bar">
+  <b>claude-office</b>
+  <nav aria-label="Sections"><a href="#room">0:sessions</a><a href="#stats">1:stats</a><a href="#kickoffs">2:kickoffs</a></nav>
+</footer>
 <div id="tip" hidden></div>
 <script>
 const STATES = { "needs-you": "Needs you", "your-turn": "Your turn", working: "Working", unknown: "Unknown" };
@@ -299,12 +311,6 @@ function drawDesk(canvas, session, frame) {
   }
 }
 
-function tile(width, height, draw) {
-  const canvas = Object.assign(document.createElement("canvas"), { width, height });
-  draw(brush(canvas));
-  return `url(${canvas.toDataURL()})`;
-}
-
 function themeColor(name) {
   const probe = el("i");
   probe.style.color = `var(--${name})`;
@@ -314,36 +320,89 @@ function themeColor(name) {
   return color;
 }
 
-function decorate() {
+function tile(width, height, draw) {
+  const canvas = Object.assign(document.createElement("canvas"), { width, height });
+  draw(brush(canvas));
+  return `url(${canvas.toDataURL()})`;
+}
+
+const BOOKS = ["#e69875", "#3a94c5", "#dfa000", "#35a77c", "#fdf6e3", "#df69ba", "#d699b6"];
+
+function shelf(px, x, seed) {
+  px(x, 5, 30, 27, INK); px(x + 1, 6, 28, 25, "#a5622f");
+  for (const [row, y] of [7, 15, 23].entries()) {
+    px(x + 2, y, 26, 7, "#5b2f16");
+    for (let i = 0; i < 8; i++) {
+      const pick = (seed >>> (i + row * 3)) % 9;
+      if (pick < 7) px(x + 3 + i * 3, y + 1 + (pick % 2), 2, 6 - (pick % 2), BOOKS[pick]);
+    }
+  }
+}
+
+function windowAndCabinet(px, x, seed, sky) {
+  px(x, 3, 30, 15, INK); px(x + 1, 4, 28, 13, sky); px(x + 1, 14, 28, 3, "#83c092"); px(x + 4 + (seed % 5), 6, 7, 2, "#fdf6e3"); px(x + 18, 9, 6, 1, "#fdf6e3"); px(x + 14, 4, 2, 13, INK);
+  px(x + 3, 21, 24, 12, INK); px(x + 4, 22, 22, 9, "#a5622f"); px(x + 14, 22, 2, 9, INK); px(x + 11, 26, 2, 1, "#dfa000"); px(x + 17, 26, 2, 1, "#dfa000");
+  px(x + 6, 17, 5, 4, "#df69ba"); px(x + 20, 18, 4, 3, "#fdf6e3");
+}
+
+function whiteboard(px, x, tasks) {
+  px(x, 3, 34, 21, INK); px(x + 1, 4, 32, 19, "#fdf6e3"); px(x + 3, 24, 28, 1, "#9da9a0");
+  if (!tasks.length) {
+    px(x + 5, 8, 14, 1, "#9da9a0"); px(x + 5, 11, 20, 1, "#9da9a0"); px(x + 5, 14, 10, 1, "#9da9a0");
+    return;
+  }
+  tasks.slice(0, 15).forEach((task, i) => {
+    const left = x + 3 + (i % 5) * 6, top = 6 + Math.floor(i / 5) * 6;
+    px(left, top, 5, 5, task.done ? "#35a77c" : "#dfa000");
+    px(left + 1, top + 1, 3, 1, task.done ? "#a7c080" : "#f8e3a1"); px(left + 1, top + 3, 2, 1, task.done ? "#a7c080" : "#f8e3a1");
+  });
+}
+
+function plant(px, x) {
+  px(x, 28, 9, 9, INK); px(x + 1, 29, 7, 7, "#c46a3a"); px(x + 4, 13, 2, 15, "#35a77c");
+  px(x, 17, 4, 8, "#83c092"); px(x + 6, 15, 4, 8, "#83c092"); px(x + 2, 11, 3, 6, "#35a77c"); px(x + 5, 20, 5, 4, "#35a77c");
+}
+
+function waterCooler(px, x) {
+  px(x + 1, 13, 7, 9, INK); px(x + 2, 14, 5, 7, "#7fbbb3"); px(x + 3, 15, 1, 4, "#fdf6e3");
+  px(x, 22, 9, 15, INK); px(x + 1, 23, 7, 13, "#fdf6e3"); px(x + 2, 25, 2, 2, "#3a94c5"); px(x + 5, 25, 2, 2, "#f85552"); px(x + 2, 29, 5, 3, "#9da9a0");
+}
+
+function paintScene(parts) {
+  const { id, tasks } = parts.session;
+  const seed = hash(id);
   const [floor, floorAlt, wall, trim, sky] = ["floor", "floor-alt", "wall", "trim", "sky"].map(themeColor);
-  $("room").style.backgroundImage = tile(16, 16, (px) => {
-    px(0, 0, 16, 16, floor);
-    px(0, 0, 8, 8, floorAlt); px(8, 8, 8, 8, floorAlt);
-    px(3, 5, 1, 1, floorAlt); px(12, 2, 1, 1, floorAlt); px(5, 12, 1, 1, floorAlt);
+  const room = tile(16, 46, (px) => {
+    px(0, 0, 16, 28, wall); px(0, 26, 16, 1, trim); px(0, 27, 16, 2, "#8a4e22"); px(0, 29, 16, 17, floor);
+    px(0, 29, 8, 6, floorAlt); px(8, 35, 8, 6, floorAlt); px(0, 41, 8, 5, floorAlt);
   });
-  $("wall").style.backgroundImage = tile(160, 32, (px) => {
-    px(0, 0, 160, 32, wall); px(0, 25, 160, 2, trim); px(0, 27, 160, 5, INK); px(0, 28, 160, 3, "#8a4e22");
-    px(12, 4, 30, 17, INK); px(13, 5, 28, 15, sky); px(16, 8, 8, 2, "#ffffff"); px(28, 11, 9, 2, "#ffffff"); px(13, 17, 28, 3, "#5fb374"); px(26, 5, 2, 15, INK);
-    px(62, 3, 34, 24, INK); px(63, 4, 32, 22, "#a5622f"); px(64, 5, 30, 9, "#5b2f16"); px(64, 16, 30, 9, "#5b2f16");
-    ["#e69875", "#3a94c5", "#dfa000", "#35a77c", "#ffffff", "#df69ba", "#d699b6"].forEach((color, i) => {
-      px(65 + i * 3, 7 + (i % 2), 2, 7 - (i % 2), color); px(72 + i * 3, 18 + (i % 3 ? 0 : 1), 2, 7 - (i % 3 ? 0 : 1), color);
-    });
-    px(111, 6, 11, 11, INK); px(112, 7, 9, 9, "#ffffff"); px(116, 8, 1, 4, INK); px(116, 11, 3, 1, INK);
-    px(140, 20, 8, 7, "#c46a3a"); px(139, 19, 10, 2, "#dd8250"); px(143, 6, 2, 13, "#35a77c"); px(138, 9, 4, 6, "#83c092"); px(146, 8, 4, 7, "#83c092"); px(141, 4, 3, 5, "#35a77c");
+  const furniture = tile(160, 46, (px) => {
+    const [left, right] = seed & 1 ? [plant, waterCooler] : [waterCooler, plant];
+    px(61, 40, 38, 5, "rgba(35, 42, 46, .18)");
+    if (seed & 2) shelf(px, 27, seed >>> 3); else windowAndCabinet(px, 27, seed >>> 3, sky);
+    whiteboard(px, 100, tasks);
+    left(px, 15); right(px, 135);
   });
+  parts.scene.style.backgroundImage = `${furniture}, ${room}`;
 }
 
 /* Desks */
 function createDesk() {
   const parts = {
-    node: el("li", "desk"), canvas: Object.assign(el("canvas"), { width: 40, height: 38 }), name: el("h3"), project: el("p", "soft"),
-    status: el("p", "status"), bar: el("div", "bar"), progress: el("p", "soft"), now: el("p", "now"), more: el("div", "more panel"),
+    node: el("li", "desk box"), scene: el("div", "scene"), canvas: Object.assign(el("canvas"), { width: 40, height: 38 }), name: el("h3"), project: el("p", "soft"),
+    status: el("p", "status"), bar: el("span"), progress: el("span"), now: el("p", "now"), more: el("div", "more"),
   };
-  parts.canvas.setAttribute("aria-hidden", "true");
+  parts.scene.setAttribute("aria-hidden", "true");
+  parts.scene.append(parts.canvas);
   parts.bar.setAttribute("aria-hidden", "true");
-  const plate = el("div", "plate panel", parts.name, parts.project, parts.status, parts.bar, parts.progress, parts.now, el("p", "toggle"));
-  parts.node.append(el("details", "", el("summary", "", parts.canvas, plate), parts.more));
+  const plate = el("div", "plate", parts.project, parts.status, el("p", "meter", parts.bar, parts.progress), parts.now, el("p", "toggle"));
+  parts.node.append(parts.name, el("details", "", el("summary", "", parts.scene, plate), parts.more));
   return parts;
+}
+
+function meter(done, total) {
+  const filled = Math.round((done / total) * 16);
+  return `[${"█".repeat(filled)}${"░".repeat(16 - filled)}] `;
 }
 
 function currentLine(session) {
@@ -361,8 +420,8 @@ function updateDesk(parts, session) {
   setText(parts.project, session.project);
   const done = session.tasks.filter((task) => task.done).length;
   parts.bar.hidden = !session.tasks.length;
-  parts.bar.replaceChildren(...session.tasks.map((_, i) => el("i", i < done ? "done" : "")));
-  setText(parts.progress, session.tasks.length ? `${done} of ${session.tasks.length} tasks done` : "No task list");
+  setText(parts.bar, session.tasks.length ? meter(done, session.tasks.length) : "");
+  setText(parts.progress, session.tasks.length ? `${done}/${session.tasks.length} tasks` : "no task list");
   setText(parts.now, currentLine(session));
   const more = [];
   if (session.tasks.length) more.push(el("ul", "", ...session.tasks.map((task) => el("li", task.done ? "done" : "", task.name, el("span", "sr", task.done ? ", done" : ", pending")))));
@@ -371,6 +430,11 @@ function updateDesk(parts, session) {
   more.push(el("p", "", `Work time: ${duration(session.workMs)}`));
   parts.more.replaceChildren(...more);
   drawDesk(parts.canvas, session, 0);
+  const tasksKey = JSON.stringify(session.tasks);
+  if (parts.tasksKey !== tasksKey) {
+    parts.tasksKey = tasksKey;
+    paintScene(parts);
+  }
 }
 
 function renderRoom() {
@@ -384,7 +448,7 @@ function renderRoom() {
   if ($("desks").dataset.order !== order) {
     $("desks").dataset.order = order;
     $("desks").replaceChildren(...sessions.map((session) => desks.get(session.id).node));
-    if (!sessions.length) $("desks").append(Object.assign(el("li", "panel", "No open sessions. Run claude in a project and it will show up here."), { id: "empty" }));
+    if (!sessions.length) $("desks").append(Object.assign(el("li", "", "No open sessions. Run claude in a project and it will show up here."), { id: "empty" }));
   }
 }
 
@@ -449,14 +513,14 @@ function columnChart(title, points, format, steps, labelEvery) {
   const axis = el("div", "xaxis", ...points.map((point, i) => el("span", "", i % labelEvery ? "" : point.short)));
   plot.setAttribute("aria-hidden", "true");
   axis.setAttribute("aria-hidden", "true");
-  return el("div", "chart panel", el("h3", "", title), plot, axis);
+  return el("div", "chart box", el("h3", "", title), plot, axis);
 }
 
 function projectChart(projects) {
   const top = Math.max(...projects.map((project) => project.ms));
-  return el("div", "chart panel", el("h3", "", "Time by project"), el("ul", "", ...projects.map(({ name, ms }) => {
+  return el("div", "chart box", el("h3", "", "Time by project"), el("ul", "", ...projects.map(({ name, ms }) => {
     const bar = el("i");
-    bar.style.width = `${(ms / top) * 60}%`;
+    bar.style.width = `calc((100% - 14ch) * ${ms / top})`;
     return el("li", "row", el("span", "", name), el("div", "", bar, duration(ms)));
   })));
 }
@@ -479,7 +543,7 @@ function renderStats() {
   $("charts").dataset.key = key;
   $("tip").hidden = true;
 
-  const stat = (label, value, note = "") => el("div", "tile panel", label, el("strong", "", value), el("span", "soft", note));
+  const stat = (label, value, note = "") => el("div", "tile", label, el("strong", "", value), el("span", "soft", note));
   $("tiles").replaceChildren(
     stat("Sessions", number(stats.sessions), "active in this period"),
     stat("Work time", duration(stats.ms), "all turns added up"),
@@ -491,7 +555,7 @@ function renderStats() {
     const date = new Date(`${day}T00:00`);
     return { value: ms, short: date.toLocaleDateString("en-US", { day: "numeric", month: "short" }), name: date.toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" }) };
   });
-  const hours = stats.hours.map((value, hour) => ({ value, short: `${hour} h`, name: `${hour}:00 to ${hour}:59` }));
+  const hours = stats.hours.map((value, hour) => ({ value, short: `${hour}`, name: `${hour}:00 to ${hour}:59` }));
   const projects = stats.projects.slice(0, 6);
   const rest = stats.projects.slice(6).reduce((sum, project) => sum + project.ms, 0);
   if (rest) projects.push({ name: "Other", ms: rest });
@@ -500,7 +564,7 @@ function renderStats() {
   if (stats.ms && days.length > 1) charts.push(columnChart("Work time by day", days, duration, TIME_STEPS, days.length > 7 ? 7 : 2));
   if (stats.hours.some(Boolean)) charts.push(columnChart("Claude replies by hour", hours, number, null, 4));
   if (projects.length) charts.push(projectChart(projects));
-  $("charts").replaceChildren(...(charts.length ? charts : [el("p", "chart panel", "No activity in this period.")]));
+  $("charts").replaceChildren(...(charts.length ? charts : [el("p", "chart box", "No activity in this period.")]));
   $("tables").hidden = !charts.length;
   $("tables").lastElementChild.replaceChildren(
     table("Time by day", days.map((day) => [day.name, duration(day.value)])),
@@ -511,28 +575,28 @@ function renderStats() {
 
 /* Kickoffs */
 function order(kickoff) {
-  const node = el("li", "order panel");
+  const node = el("li", "order");
   node.dataset.type = kickoff.type || "";
-  const time = el("span", "", ago(kickoff.at));
+  const time = el("span", "soft", ago(kickoff.at));
   time.dataset.ago = kickoff.at;
-  node.append(el("p", "soft", el("strong", "", TYPES[kickoff.type] || "No type"), ` in ${kickoff.project}, `, time));
-  node.append(el("h3", "", kickoff.title || kickoff.summary || "Kickoff without a description"));
-  if (kickoff.title && kickoff.summary) node.append(el("p", "now", kickoff.summary));
-  if (kickoff.ticket) node.append(el("p", "", "Ticket ", el("strong", "", kickoff.ticket)));
-  if (kickoff.branch) node.append(el("p", "soft", `Branch ${kickoff.branch}`));
+  const what = el("div", "what", el("h3", "", kickoff.title || kickoff.summary || "Kickoff without a description"));
+  const tasks = kickoff.tasks.length ? `${kickoff.tasks.filter((task) => task.done).length}/${kickoff.tasks.length} tasks` : "";
+  const context = [kickoff.branch, tasks].filter(Boolean).join(", ");
+  if (context) what.append(el("p", "soft", context));
+  const pr = el("span");
   if (kickoff.pr?.url?.startsWith("https://")) {
-    const link = el("a", "", `Pull request ${kickoff.pr.number}`);
+    const link = el("a", "", `PR ${kickoff.pr.number}`);
     Object.assign(link, { href: kickoff.pr.url, target: "_blank", rel: "noreferrer" });
-    node.append(el("p", "", link));
+    pr.append(link);
   }
-  if (kickoff.tasks.length) node.append(el("p", "soft", `${kickoff.tasks.filter((task) => task.done).length} of ${kickoff.tasks.length} tasks done`));
+  node.append(el("span", "type", (TYPES[kickoff.type] || "No type").toLowerCase()), what, el("span", "", kickoff.project), el("span", "", kickoff.ticket || ""), pr, time);
   if (!kickoff.resume) return node;
-  const button = el("button", "", "Copy resume command");
+  const button = el("button", "", "[copy resume]");
   button.type = "button";
   button.onclick = async () => {
     await navigator.clipboard.writeText(kickoff.resume);
-    button.textContent = "Command copied";
-    setTimeout(() => { button.textContent = "Copy resume command"; }, 2000);
+    button.textContent = "[copied]";
+    setTimeout(() => { button.textContent = "[copy resume]"; }, 2000);
   };
   node.append(button);
   return node;
@@ -555,7 +619,7 @@ const currentMode = () => localStorage.getItem("mode") || systemMode();
 function applyMode() {
   document.documentElement.style.colorScheme = currentMode();
   $("mode").textContent = currentMode() === "dark" ? "Light mode" : "Dark mode";
-  decorate();
+  for (const parts of desks.values()) paintScene(parts);
 }
 $("mode").onclick = () => {
   const next = currentMode() === "dark" ? "light" : "dark";

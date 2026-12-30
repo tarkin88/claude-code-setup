@@ -160,14 +160,20 @@ cd ~/.claude && python3 -m unittest discover tests
 
 ## Dashboard de sesiones
 
-`/dashboard` levanta un servidor local en `http://127.0.0.1:4747` y abre el browser. Cada sesión abierta es un personaje en su escritorio, primero quien te necesita:
+`/dashboard` levanta un servidor local en `http://127.0.0.1:4747` y abre el browser. Tiene aspecto de terminal, y cada sesión abierta es un panel con un personaje en su oficina, primero quien te necesita:
+
+![Cuatro sesiones en paneles con su oficina en pixel art: una espera una respuesta, otra está en tu turno y dos trabajan](docs/images/dashboard-sessions.png)
 
 - **Needs you:** espera un permiso o una respuesta. El título de la pestaña lleva la cuenta.
 - **Your turn:** terminó y espera tu siguiente mensaje.
 - **Working:** sigue en marcha.
 - **Unknown:** Claude Code escribió un estado que el dashboard no conoce.
 
-Cada escritorio muestra el avance de las tareas de la rama (`.scratch/tasks/`); al hacer clic salen la lista, la rama y el tiempo de trabajo. Después van las estadísticas de hoy, 7 o 30 días (al lado de la oficina en pantallas anchas) y los últimos 5 kickoffs con su tipo, ticket, rama y PR. El costo es el estimado de Claude Code, que lo guarda, igual que las líneas, al cerrar cada sesión. La paleta es Everforest, con un botón para cambiar entre claro y oscuro; al inicio sigue al sistema.
+Cada panel muestra el avance de las tareas de la rama (`.scratch/tasks/`), y el pizarrón de la oficina lleva una nota por tarea, hasta 15: verde si está hecha, amarilla si falta. Al hacer clic salen la lista, la rama y el tiempo de trabajo. Después van las estadísticas de hoy, 7 o 30 días (al lado de la oficina en pantallas anchas) y los últimos 7 kickoffs con su tipo, ticket, rama y PR.
+
+![Estadísticas de 7 días con gráficas por día, hora y proyecto, y la lista de los últimos kickoffs, en modo claro](docs/images/dashboard-stats.png)
+
+El costo es el estimado de Claude Code, que lo guarda, igual que las líneas, al cerrar cada sesión. El tema es Everforest, con un botón arriba a la derecha para cambiar entre claro y oscuro; al inicio sigue al sistema.
 
 Es de solo lectura, no usa dependencias y se apaga al cerrar la sesión que lo levantó. Lee archivos internos de Claude Code (`sessions/` y `projects/`), cuyo formato puede cambiar entre versiones.
 

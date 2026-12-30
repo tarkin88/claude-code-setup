@@ -7,6 +7,7 @@ import json
 import os
 import re
 import shlex
+import socket
 import socketserver
 import subprocess
 import sys
@@ -21,8 +22,14 @@ from pathlib import Path
 
 APP = "ClaudeDashboard"
 PAGE = Path(__file__).with_name("index.html")
-STATES = {"waiting": "needs-you", "idle": "your-turn", "busy": "working"}
-KICKOFFS = 5
+# "shell" is a finished turn that left commands running in the background.
+STATES = {
+    "waiting": "needs-you",
+    "idle": "your-turn",
+    "shell": "your-turn",
+    "busy": "working",
+}
+KICKOFFS = 7
 RANGES = (1, 7, 30)
 TOTALS = ("cost", "added", "removed", "ms")
 BASE_BRANCHES = {"dev", "develop", "main", "master", "staging", "HEAD", ""}
@@ -46,7 +53,9 @@ def is_alive(pid):
 
 
 def git(cwd, *args):
-    result = subprocess.run(["git", "-C", cwd, *args], check=False, capture_output=True, text=True)
+    result = subprocess.run(
+        ["git", "-C", cwd, *args], check=False, capture_output=True, text=True
+    )
     return result.stdout.strip()
 
 
@@ -62,13 +71,14 @@ def main_checkout(cwd):
 
 def read_tasks(checkout, branch):
     try:
-        text = (checkout / ".scratch" / "tasks" / f"{branch.replace('/', '-')}.md").read_text(
-            encoding="utf-8", errors="replace"
-        )
+        text = (
+            checkout / ".scratch" / "tasks" / f"{branch.replace('/', '-')}.md"
+        ).read_text(encoding="utf-8", errors="replace")
     except OSError:
         return []
     return [
-        {"name": name, "done": mark != " "} for mark, name in re.findall(r"^- \[([ xX])\] (.+)", text, re.MULTILINE)
+        {"name": name, "done": mark != " "}
+        for mark, name in re.findall(r"^- \[([ xX])\] (.+)", text, re.MULTILINE)
     ]
 
 
@@ -92,12 +102,16 @@ def split_type(args):
 
 def ticket_in(args):
     """The ticket linked anywhere, or typed as the first word after the type."""
-    match = re.search(rf"/browse/({TICKET})", args) or re.match(rf"(?!UTF-|ISO-|SHA-)({TICKET})\b", split_type(args)[1])
+    match = re.search(rf"/browse/({TICKET})", args) or re.match(
+        rf"(?!UTF-|ISO-|SHA-)({TICKET})\b", split_type(args)[1]
+    )
     return match and match[1]
 
 
 def names(branch, ticket):
-    return bool(branch and ticket and re.search(rf"\b{ticket}\b", branch, re.IGNORECASE))
+    return bool(
+        branch and ticket and re.search(rf"\b{ticket}\b", branch, re.IGNORECASE)
+    )
 
 
 class Transcript:
@@ -151,7 +165,7 @@ class Transcript:
             self.last_prompt = record.get("lastPrompt") or self.last_prompt
         elif kind == "ai-title":
             self.title = record.get("aiTitle")
-        elif kind == "pr-link" and (not self.pr or self.current == self.branch):
+        elif kind == "pr-link" and self.is_task_pr():
             self.pr = {"number": record.get("prNumber"), "url": record.get("prUrl")}
         self.follow_branch(record.get("gitBranch"))
         self.measure(record)
@@ -162,6 +176,11 @@ class Transcript:
         for block in content or []:
             self.read_block(block, record)
 
+    def is_task_pr(self):
+        if not self.branch and (self.previous_branch or "") not in BASE_BRANCHES:
+            return False  # Still on the branch of the work before the kickoff.
+        return not self.pr or self.current == self.branch
+
     def follow_branch(self, branch):
         if not branch:
             return
@@ -170,18 +189,25 @@ class Transcript:
             return  # The task's own branch stays, whatever the session visits later.
         if branch != self.previous_branch:
             self.previous_branch = None
-        if branch not in BASE_BRANCHES and (branch != self.previous_branch or names(branch, self.ticket)):
+        if branch not in BASE_BRANCHES and (
+            branch != self.previous_branch or names(branch, self.ticket)
+        ):
             self.branch = branch
 
     def measure(self, record):
         self.cwd = self.cwd or record.get("cwd")
         if record.get("timestamp"):
-            self.moment = datetime.fromisoformat(record["timestamp"].replace("Z", "+00:00")).astimezone()
+            self.moment = datetime.fromisoformat(
+                record["timestamp"].replace("Z", "+00:00")
+            ).astimezone()
         if record.get("subtype") == "turn_duration":
             self.today()["ms"] += record.get("durationMs") or 0
         elif record.get("type") == "cost-state" and self.moment:
             # shortcut: the record has no date, so its cost goes to the last active day.
-            spent = tuple(record.get(key) or 0 for key in ("totalCostUSD", "totalLinesAdded", "totalLinesRemoved"))
+            spent = tuple(
+                record.get(key) or 0
+                for key in ("totalCostUSD", "totalLinesAdded", "totalLinesRemoved")
+            )
             run = record.get("startTime")
             before = self.spent.get(run, (0, 0, 0))
             self.spent[run] = spent
@@ -196,17 +222,26 @@ class Transcript:
                 self.today()["hours"][self.moment.hour] += 1
 
     def today(self):
-        return self.usage.setdefault(self.moment.date(), {**dict.fromkeys(TOTALS, 0), "hours": [0] * 24})
+        return self.usage.setdefault(
+            self.moment.date(), {**dict.fromkeys(TOTALS, 0), "hours": [0] * 24}
+        )
 
     def read_block(self, block, record):
         if block.get("type") == "tool_use":
             self.last_action = describe(block)
             if block["name"].endswith("createJiraIssue"):
                 self.create_calls.add(block["id"])
-        elif block.get("type") == "tool_result" and block.get("tool_use_id") in self.create_calls:
+        elif (
+            block.get("type") == "tool_result"
+            and block.get("tool_use_id") in self.create_calls
+        ):
             key = re.search(rf"key\W+({TICKET})", json.dumps(block.get("content")))
             self.created_ticket = self.created_ticket or (key and key[1])
-        elif block.get("type") == "text" and record["type"] == "user" and not record.get("isMeta"):
+        elif (
+            block.get("type") == "text"
+            and record["type"] == "user"
+            and not record.get("isMeta")
+        ):
             command = COMMAND.match(block["text"])
             if command:
                 self.read_command(command[1], command[2] or "", record)
@@ -221,7 +256,11 @@ class Transcript:
         resumes = (
             command == "flow"
             and not split_type(args)[0]
-            and (asked in (None, self.ticket) or names(self.branch, asked) or names(branch, asked))
+            and (
+                asked in (None, self.ticket)
+                or names(self.branch, asked)
+                or names(branch, asked)
+            )
         )
         if resumes and self.kickoff:
             return
@@ -237,13 +276,19 @@ class Office:
         self.home = Path(home)
         self.transcripts = {}
         try:
-            self.jira_project = json.loads((self.home / "jira.json").read_text(encoding="utf-8"))["project"]
+            self.jira_project = json.loads(
+                (self.home / "jira.json").read_text(encoding="utf-8")
+            )["project"]
         except (OSError, *MALFORMED):
             self.jira_project = None
 
     def state(self):
         self.refresh_transcripts()
-        return {"sessions": self.sessions(), "kickoffs": self.kickoffs(), "stats": self.stats()}
+        return {
+            "sessions": self.sessions(),
+            "kickoffs": self.kickoffs(),
+            "stats": self.stats(),
+        }
 
     def refresh_transcripts(self):
         for path in (self.home / "projects").glob("*/*.jsonl"):
@@ -278,9 +323,10 @@ class Office:
             "tasks": read_tasks(checkout, branch),
             "lastPrompt": transcript and transcript.last_prompt,
             "lastAction": transcript and transcript.last_action,
-            "workMs": sum(day["ms"] for day in transcript.usage.values()) if transcript else 0,
+            "workMs": sum(day["ms"] for day in transcript.usage.values())
+            if transcript
+            else 0,
             "state": STATES.get(data.get("status"), "unknown"),
-            "waitingFor": data.get("waitingFor"),
             "since": data.get("statusUpdatedAt"),
         }
 
@@ -293,18 +339,25 @@ class Office:
         by_day = dict.fromkeys(days, 0)
         by_project = Counter()
         for transcript in self.transcripts.values():
-            used = {day: usage for day, usage in transcript.usage.items() if day in by_day}
+            used = {
+                day: usage for day, usage in transcript.usage.items() if day in by_day
+            }
             totals["sessions"] += bool(used)
             for day, usage in used.items():
                 for key in TOTALS:
                     totals[key] += usage[key]
-                totals["hours"] = [total + count for total, count in zip(totals["hours"], usage["hours"])]
+                totals["hours"] = [
+                    total + count
+                    for total, count in zip(totals["hours"], usage["hours"])
+                ]
                 by_day[day] += usage["ms"]
                 by_project[self.project_of(transcript)] += usage["ms"]
         return {
             **totals,
             "days": [{"day": day.isoformat(), "ms": ms} for day, ms in by_day.items()],
-            "projects": [{"name": name, "ms": ms} for name, ms in by_project.most_common() if ms],
+            "projects": [
+                {"name": name, "ms": ms} for name, ms in by_project.most_common() if ms
+            ],
         }
 
     def project_of(self, transcript):
@@ -315,14 +368,20 @@ class Office:
         started = [
             (transcript.kickoff["at"], session_id)
             for session_id, transcript in self.transcripts.items()
-            if transcript.kickoff and not transcript.kickoff["cwd"].startswith(TEMPORARY)
+            if transcript.kickoff
+            and not transcript.kickoff["cwd"].startswith(TEMPORARY)
         ]
-        return [self.kickoff(session_id) for _, session_id in sorted(started, reverse=True)[:KICKOFFS]]
+        return [
+            self.kickoff(session_id)
+            for _, session_id in sorted(started, reverse=True)[:KICKOFFS]
+        ]
 
     def ticket_of_branch(self, branch):
         if not branch or not self.jira_project:
             return None
-        match = re.search(rf"\b{re.escape(self.jira_project)}-\d+\b", branch, re.IGNORECASE)
+        match = re.search(
+            rf"\b{re.escape(self.jira_project)}-\d+\b", branch, re.IGNORECASE
+        )
         return match and match[0].upper()
 
     def kickoff(self, session_id):
@@ -377,7 +436,9 @@ class Handler(BaseHTTPRequestHandler):
             while True:
                 state = self.server.state()
                 # Writing the empty comment is what reveals a closed tab.
-                self.wfile.write(b":\n\n" if state == sent else f"data: {state}\n\n".encode())
+                self.wfile.write(
+                    b":\n\n" if state == sent else f"data: {state}\n\n".encode()
+                )
                 sent = state
                 time.sleep(1)
         except ConnectionError:
@@ -394,6 +455,11 @@ class Server(ThreadingHTTPServer):
         super().__init__(("127.0.0.1", port), Handler)
 
     def server_bind(self):
+        # macOS lets this bind succeed over a program that listens on every interface.
+        with socket.socket() as probe:
+            probe.settimeout(1)
+            if probe.connect_ex(self.server_address) == 0:
+                raise OSError(errno.EADDRINUSE, os.strerror(errno.EADDRINUSE))
         # HTTPServer.server_bind does a reverse DNS lookup that can take seconds.
         socketserver.TCPServer.server_bind(self)
 
@@ -419,7 +485,9 @@ def main(port=4747):
         server = Server(Path.home() / ".claude", port)
     except OSError as error:
         if error.errno != errno.EADDRINUSE or not is_running(port):
-            raise SystemExit(f"Could not use port {port}: {error.strerror}. Try another one: server.py <port>")
+            raise SystemExit(
+                f"Could not use port {port}: {error.strerror}. Try another one: server.py <port>"
+            )
         print(f"Already running: {url}")
         webbrowser.open(url)
         return
