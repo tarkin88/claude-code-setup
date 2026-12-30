@@ -162,10 +162,14 @@ cd ~/.claude && python3 -m unittest discover tests
 
 - Junto a la rama, `*` indica cambios sin commitear y `(W)` que estás en un worktree.
 - Las barras de contexto y de uso de 5 h pasan a amarillo desde 70% y a rojo desde 90%.
-- Si la rama tiene tareas de `/kickoff`, una segunda línea muestra el avance con la última hecha, la actual y la siguiente: `tasks ━━━━────── 2/5 · ✔ … · ▶ … · ○ …`. Salen de `.scratch/tasks/<rama>.md`, con `/` cambiada por `-`.
+- Si la rama tiene tareas de `/kickoff`, una segunda línea muestra el avance con la última hecha, la actual y la siguiente. Salen de `.scratch/tasks/<rama>.md`, con `/` cambiada por `-`.
 - Los colores salen del tema de tu terminal, así que pueden variar respecto a la imagen.
 
-Para quitarla o volver a ponerla, corre `~/.claude/install.py`.
+Así avanza la línea de tareas:
+
+![Línea de tareas en cuatro momentos: al empezar, a la mitad, en la última tarea y al terminar](docs/images/statusline-tasks.png)
+
+Para quitar la línea de estado o volver a ponerla, corre `~/.claude/install.py`.
 
 ## Licencia
 

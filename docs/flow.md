@@ -54,6 +54,8 @@ Al retomar no depende de la memoria de la sesión: deduce la fase del estado de 
 - **Implementación:** un criterio a la vez, con su test en rojo antes del código. Al terminar corre lint, los tests relevantes, `/explain-query` si cambiaron consultas importantes, y `/review`.
 - **Lista de tareas:** una por criterio, más las de cierre, en `.scratch/tasks/<rama>.md` del checkout principal (con `/` cambiada por `-`). Se marcan al avanzar y la [línea de estado](../README.md#línea-de-estado) muestra la última hecha, la actual y la siguiente. Si git no ignora la lista, la agrega a `.git/info/exclude`.
 
+![Línea de tareas en cuatro momentos: al empezar, a la mitad, en la última tarea y al terminar](images/statusline-tasks.png)
+
 </details>
 
 <details>
