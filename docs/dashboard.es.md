@@ -48,7 +48,7 @@ Van debajo de las sesiones, plegadas en una línea con los totales de hoy. Al ha
 
 ![Estadísticas de 7 días con gráficas por día, hora y proyecto, en modo claro](images/dashboard-stats.png)
 
-El costo es el estimado de Claude Code, que lo guarda, igual que las líneas, al cerrar cada sesión.
+El costo es el estimado de Claude Code, que lo guarda, igual que las líneas, al cerrar cada sesión. Por eso ninguno incluye las sesiones abiertas; el número de sesiones y el tiempo de trabajo sí.
 
 ## Aspecto
 

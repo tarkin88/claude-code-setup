@@ -48,7 +48,7 @@ They are below the sessions, folded into one line with today's totals. Click it 
 
 ![7-day statistics with charts by day, hour and project, in light mode](images/dashboard-stats.png)
 
-The cost is Claude Code's estimate, which it saves, like the lines, when each session closes.
+The cost is Claude Code's estimate, which it saves, like the lines, when each session closes. That is why neither includes open sessions; the session count and the work time do.
 
 ## Appearance
 
