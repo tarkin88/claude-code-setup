@@ -75,4 +75,4 @@ pkill -f 'server.py --no-open'
 
 Para levantarlo a mano y abrir el browser, corre `python3 ~/.claude/dashboard/server.py`; acepta otro puerto como argumento si el 4747 está ocupado. Si no quieres que arranque solo, quita su hook de `settings.json`.
 
-[← Volver al README](../README.md)
+[← Volver al README](../README.es.md)

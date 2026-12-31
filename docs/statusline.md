@@ -1,6 +1,6 @@
 # Línea de estado
 
-Muestra al pie de Claude Code el directorio, la rama de git, el modelo y su esfuerzo, el contexto, el uso de 5 h y la duración de la sesión. Es opcional: el [instalador](../README.md#2-corre-el-instalador) pregunta si la quieres.
+Muestra al pie de Claude Code el directorio, la rama de git, el modelo y su esfuerzo, el contexto, el uso de 5 h y la duración de la sesión. Es opcional: el [instalador](../README.es.md#2-corre-el-instalador) pregunta si la quieres.
 
 ![Línea de estado: directorio, rama, modelo, esfuerzo, contexto, uso de 5 h y duración, y una segunda línea con el avance de las tareas](images/statusline.png)
 
@@ -18,4 +18,4 @@ Si la rama tiene tareas de `/kickoff`, una segunda línea muestra el avance con 
 
 Para quitar la línea de estado o volver a ponerla, corre `~/.claude/install.py`.
 
-[← Volver al README](../README.md)
+[← Volver al README](../README.es.md)

@@ -1,91 +1,93 @@
 # claude-code-setup
 
-Mi configuración de [Claude Code](https://code.claude.com/docs), versionada para tener el mismo entorno en cualquier equipo. El repositorio se clona directamente en `~/.claude` e incluye skills, subagentes de revisión, hooks, reglas, permisos y plugins.
+**English** · [Español](README.es.md)
 
-Está pensada para trabajar en español, sobre todo en proyectos Django con PostgreSQL. Claude planea, implementa y revisa; **el commit, el push y el merge los haces tú** (los dos primeros están bloqueados en los permisos).
+My [Claude Code](https://code.claude.com/docs) configuration, versioned so I get the same environment on any machine. The repository is cloned directly into `~/.claude` and includes skills, review subagents, hooks, rules, permissions and plugins.
 
-**Contenido:** [Qué incluye](#qué-incluye) · [Flujo de trabajo](#flujo-de-trabajo-flow) · [Requisitos](#requisitos) · [Instalación](#instalación) · [Personalización](#personalización) · [Estructura](#estructura) · [Dashboard](#dashboard-de-sesiones) · [Línea de estado](#línea-de-estado)
+It is designed for working in Spanish, mostly on Django projects with PostgreSQL: the skills, the rules and the guides in `docs/` are written in Spanish. Claude plans, implements and reviews; **you do the commit, the push and the merge** (the first two are blocked in the permissions).
 
-## Qué incluye
+**Contents:** [What's included](#whats-included) · [Workflow](#workflow-flow) · [Requirements](#requirements) · [Installation](#installation) · [Customization](#customization) · [Structure](#structure) · [Dashboard](#session-dashboard) · [Status line](#status-line)
+
+## What's included
 
 ### Skills
 
-| Skill | Para qué sirve |
-|-------|----------------|
-| `/flow` | Lleva una tarea del plan al merge encadenando los cuatro siguientes. |
-| `/kickoff` | Afina el plan, crea el ticket y la rama, y guía la implementación con TDD. |
-| `/review` | Revisa los cambios con varios agentes en paralelo. |
-| `/finish` | Corre lint, tests, docs y revisión antes del PR. |
-| `/pr-description` | Redacta la descripción de un PR. |
-| `/release-description` | Redacta la descripción de un PR de release (`dev` → `main`). |
-| `/explain-query` | Analiza el plan de ejecución de una vista, un queryset o un SQL y propone mejoras. |
-| `plain-writing` | Evita que reportes y tickets suenen a texto generado por IA. |
+| Skill | What it does |
+|-------|--------------|
+| `/flow` | Takes a task from plan to merge by chaining the next four. |
+| `/kickoff` | Refines the plan, creates the ticket and the branch, and guides the implementation with TDD. |
+| `/review` | Reviews the changes with several agents in parallel. |
+| `/finish` | Runs lint, tests, docs and review before the PR. |
+| `/pr-description` | Writes the description of a PR. |
+| `/release-description` | Writes the description of a release PR (`dev` → `main`). |
+| `/explain-query` | Analyzes the execution plan of a view, a queryset or a SQL query and suggests improvements. |
+| `plain-writing` | Keeps reports and tickets from sounding AI-generated. |
 
-### Automatización y reglas
+### Automation and rules
 
-| Pieza | Qué hace |
-|-------|----------|
-| Subagente `django-reviewer` | Revisa migraciones, ORM, complejidad y estilo, sin modificar archivos. |
-| Subagente `security-auditor` | Busca IDOR, campos expuestos, permisos omitidos e inyección SQL, sin modificar archivos. |
-| Hook `scratch-status.sh` | Al iniciar sesión o tras `/clear`, lista los tickets abiertos en `.scratch/`. |
-| Hook del [dashboard](#dashboard-de-sesiones) | Al iniciar o retomar una sesión, deja corriendo una página local con tus sesiones y estadísticas. |
-| Hook `atlassian-project-only.py` | Deja leer cualquier proyecto de Jira con el MCP de Atlassian, pero escribir solo en el tuyo. Las lecturas se aprueban sin pedirte confirmación. |
-| Hook `ruff-format.sh` | Corrige y formatea cada `.py` que edita Claude, si el proyecto configura ruff. |
-| Reglas de pytest, SQL y migraciones | Se aplican al trabajar con archivos `*.py`, `*.sql` y `**/migrations/*.py`. |
-| [Línea de estado](#línea-de-estado) | Muestra directorio, rama de git, modelo, esfuerzo, contexto, uso de 5 h, duración y avance de las tareas de `/kickoff` (opcional). |
+| Piece | What it does |
+|-------|--------------|
+| `django-reviewer` subagent | Reviews migrations, ORM usage, complexity and style, without modifying files. |
+| `security-auditor` subagent | Looks for IDOR, exposed fields, missing permissions and SQL injection, without modifying files. |
+| `scratch-status.sh` hook | When a session starts or after `/clear`, lists the open tickets in `.scratch/`. |
+| [Dashboard](#session-dashboard) hook | When a session starts or resumes, leaves a local page running with your sessions and statistics. |
+| `atlassian-project-only.py` hook | Lets the Atlassian MCP read any Jira project, but write only to yours. Reads are approved without asking you. |
+| `ruff-format.sh` hook | Fixes and formats every `.py` file Claude edits, if the project configures ruff. |
+| Pytest, SQL and migration rules | Apply when working with `*.py`, `*.sql` and `**/migrations/*.py` files. |
+| [Status line](#status-line) | Shows the directory, git branch, model, effort, context, 5-hour usage, duration and progress of the `/kickoff` tasks (optional). |
 
-### Plugins habilitados
+### Enabled plugins
 
-| Plugin | Para qué se usa |
-|--------|-----------------|
-| `mattpocock-skills` | Las preguntas del plan y el TDD de `/kickoff`. |
-| `playwright` | Controlar un navegador. |
-| `context7` | Consultar documentación actualizada de Django y librerías de Python. |
-| `ponytail` | Mantener los cambios de código al mínimo necesario. |
+| Plugin | What it's used for |
+|--------|--------------------|
+| `mattpocock-skills` | The planning questions and the TDD in `/kickoff`. |
+| `playwright` | Controlling a browser. |
+| `context7` | Looking up current documentation for Django and Python libraries. |
+| `ponytail` | Keeping code changes to the minimum necessary. |
 
-Jira (opcional) usa el servidor MCP de Atlassian.
+Jira (optional) uses the Atlassian MCP server.
 
-## Flujo de trabajo: `/flow`
+## Workflow: `/flow`
 
-![Flujo de desarrollo: arranque, desarrollo, cierre y PR, y release, con el comando que cubre cada parte](docs/images/flujo-general.svg)
+![Development workflow: start, development, wrap-up and PR, and release, with the command that covers each part (in Spanish)](docs/images/flujo-general.svg)
 
-`/flow` cubre las fases 1 a 3, pregunta antes de pasar a la siguiente y puede retomar una tarea a medias:
+`/flow` covers phases 1 to 3, asks before moving on to the next one and can resume a half-finished task:
 
 ```text
-/flow feature <descripción>   # tarea nueva (también bugfix o hotfix)
-/flow PROJ-145                # arranca o retoma un ticket
-/flow                         # retoma la rama actual
-/flow merged                  # el PR ya tiene merge: actualiza el ticket, borra el worktree y revisa la documentación y las notas de memoria
+/flow feature <description>   # new task (also bugfix or hotfix)
+/flow PROJ-145                # starts or resumes a ticket
+/flow                         # resumes the current branch
+/flow merged                  # the PR has been merged: updates the ticket, deletes the worktree and checks the documentation and memory notes
 ```
 
-El detalle de cada fase y sus diagramas están en **[docs/flow.md](docs/flow.md)**.
+Each phase is described in detail, with diagrams, in **[docs/flow.md](docs/flow.md)** (in Spanish).
 
-## Requisitos
+## Requirements
 
-| Herramienta | Para qué |
-|-------------|----------|
-| `git` (2.31+) y `jq` | Línea de estado (opcional), dashboard (`git`) y hook de ruff (`jq`). |
-| `python3` (3.8+) | Instalador, hook de Atlassian y dashboard. |
-| `gh` con sesión iniciada | Publicar y consultar PRs desde `/flow`. |
-| `uv` | `/finish` y los worktrees de `/kickoff`, en proyectos que lo usen. |
-| `ruff` | Hook de formato: usa el del `.venv` del proyecto o el global. Sin él, no hace nada. |
-| Node.js (`npx`) | Plugin `playwright` y servidor MCP `dbhub`. |
-| Cuenta de Atlassian | Solo si usas Jira. |
+| Tool | What for |
+|------|----------|
+| `git` (2.31+) and `jq` | Status line (optional), dashboard (`git`) and ruff hook (`jq`). |
+| `python3` (3.8+) | Installer, Atlassian hook and dashboard. |
+| `gh`, logged in | Publishing and checking PRs from `/flow`. |
+| `uv` | `/finish` and the `/kickoff` worktrees, in projects that use it. |
+| `ruff` | Formatting hook: uses the one in the project's `.venv` or the global one. Without it, the hook does nothing. |
+| Node.js (`npx`) | `playwright` plugin and `dbhub` MCP server. |
+| Atlassian account | Only if you use Jira. |
 
-## Instalación
+## Installation
 
-### 1. Descarga la configuración
+### 1. Download the configuration
 
-Si `~/.claude` aún no existe:
+If `~/.claude` doesn't exist yet:
 
 ```sh
 git clone https://github.com/tarkin88/claude-code-setup.git ~/.claude
 ```
 
-Si ya existe:
+If it already exists:
 
 > [!WARNING]
-> Esto sobrescribe los archivos versionados, como `CLAUDE.md`: respáldalos antes. Tu `settings.json` no se toca, salvo que tu `~/.claude` ya sea un repositorio que lo versiona; en ese caso, respáldalo también.
+> This overwrites the versioned files, such as `CLAUDE.md`: back them up first. Your `settings.json` is left alone, unless your `~/.claude` is already a repository that versions it; in that case, back it up too.
 
 ```sh
 cd ~/.claude
@@ -93,85 +95,85 @@ git init && git remote add origin https://github.com/tarkin88/claude-code-setup.
 git fetch origin && git checkout -f -t origin/main
 ```
 
-### 2. Corre el instalador
+### 2. Run the installer
 
 ```sh
 ~/.claude/install.py
 ```
 
-Si no existe `settings.json`, lo crea a partir de `settings.example.json`. Si ya tienes uno, lo conserva y solo ajusta Jira y la línea de estado: copia a mano lo que quieras del ejemplo (permisos, hooks y plugins).
+If `settings.json` doesn't exist, it is created from `settings.example.json`. If you already have one, the installer keeps it and only adjusts Jira and the status line: copy whatever you want from the example by hand (permissions, hooks and plugins).
 
-Después hace dos preguntas, y puedes correrlo otra vez para cambiar las respuestas. La primera es si usarás Jira:
+It then asks two questions (in Spanish), and you can run it again to change your answers. The first is whether you will use Jira:
 
-- **Con Jira:** pide la clave del board (`PROJ` en `PROJ-145`), el único donde Claude podrá escribir. La guarda en `jira.json`, que no se versiona.
-- **Sin Jira:** quita el hook de Atlassian en `settings.json`. Si ya habías conectado el servidor, quítalo con `claude mcp remove --scope user atlassian`.
+- **With Jira:** it asks for the board key (`PROJ` in `PROJ-145`), the only one Claude will be able to write to. It is saved in `jira.json`, which is not versioned.
+- **Without Jira:** it removes the Atlassian hook from `settings.json`. If you had already connected the server, remove it with `claude mcp remove --scope user atlassian`.
 
-La segunda es si quieres la [línea de estado](#línea-de-estado). Viene activada: Enter la acepta y `n` la omite. Si ya usas otra, Enter conserva la tuya.
+The second is whether you want the [status line](#status-line). It is on by default: Enter accepts it and `n` skips it. If you already use another one, Enter keeps yours.
 
-### 3. Abre Claude Code
+### 3. Open Claude Code
 
-1. Los plugins declarados en `settings.json` se instalan al abrirlo; si falta alguno, usa `/plugin`.
-2. Inicia sesión en GitHub con `gh auth login`.
-3. Si usas Jira, conecta el servidor con `claude mcp add --scope user --transport http atlassian https://mcp.atlassian.com/v2/mcp`, reinicia Claude Code e inicia sesión en Atlassian desde `/mcp`.
-4. Para usar `context7`, inicia sesión también desde `/mcp`.
-5. En el repositorio de tu proyecto, escribe `/flow feature <descripción>`.
+1. The plugins declared in `settings.json` are installed when you open it; if any is missing, use `/plugin`.
+2. Log in to GitHub with `gh auth login`.
+3. If you use Jira, connect the server with `claude mcp add --scope user --transport http atlassian https://mcp.atlassian.com/v2/mcp`, restart Claude Code and log in to Atlassian from `/mcp`.
+4. To use `context7`, log in from `/mcp` as well.
+5. In your project's repository, type `/flow feature <description>`.
 
-### 4. Conecta dbhub en cada proyecto (opcional)
+### 4. Connect dbhub in each project (optional)
 
-`dbhub` sirve para consultar bases de datos. Su plugin queda desactivado porque usa una sola conexión global y no lee el `dbhub.toml` del proyecto. En la raíz de cada proyecto donde quieras usarlo:
+`dbhub` is used to query databases. Its plugin is disabled because it uses a single global connection and doesn't read the project's `dbhub.toml`. At the root of each project where you want to use it:
 
-1. Crea `dbhub.toml` con tus conexiones ([formato](https://dbhub.ai/config/toml)) y agrégalo a `.gitignore` si lleva credenciales.
-2. Regístralo:
+1. Create `dbhub.toml` with your connections ([format](https://dbhub.ai/config/toml)) and add it to `.gitignore` if it contains credentials.
+2. Register it:
 
    ```sh
    claude mcp add dbhub -- npx -y @bytebase/dbhub@latest --transport stdio --config dbhub.toml
    ```
 
-## Personalización
+## Customization
 
-- **Instrucciones globales:** `CLAUDE.md` tiene mis preferencias de idioma, commits y comentarios. Ajústalo a las tuyas.
-- **Permisos, modelo y plugins:** están en `settings.json`, que es de cada equipo y git ignora. Ahí van también los datos privados, como el contexto de `autoMode`.
-- **Cambios para compartir:** pásalos a mano a `settings.example.json`, sin datos privados.
+- **Global instructions:** `CLAUDE.md` holds my preferences for language, commits and comments. Adjust it to yours.
+- **Permissions, model and plugins:** they are in `settings.json`, which is specific to each machine and ignored by git. Private data, such as the `autoMode` context, goes there too.
+- **Changes to share:** copy them by hand to `settings.example.json`, without private data.
 
-## Estructura
+## Structure
 
 ```text
 ~/.claude
-├── CLAUDE.md        # instrucciones globales
-├── settings.example.json  # plantilla de permisos, hooks, modelo y plugins
-├── install.py       # crea settings.json y configura Jira y la línea de estado
-├── statusline.sh    # línea de estado
-├── agents/          # subagentes
-├── hooks/           # scripts que corren en eventos de Claude Code
-├── rules/           # reglas por tipo de archivo
-├── skills/          # skills propios
-├── dashboard/       # servidor y página del dashboard de sesiones
-├── docs/            # guías de /flow, el dashboard y la línea de estado
-└── tests/           # pruebas del instalador, los hooks, la línea de estado y el dashboard
+├── CLAUDE.md        # global instructions
+├── settings.example.json  # template for permissions, hooks, model and plugins
+├── install.py       # creates settings.json and configures Jira and the status line
+├── statusline.sh    # status line
+├── agents/          # subagents
+├── hooks/           # scripts that run on Claude Code events
+├── rules/           # rules by file type
+├── skills/          # custom skills
+├── dashboard/       # server and page for the session dashboard
+├── docs/            # guides for /flow, the dashboard and the status line (in Spanish)
+└── tests/           # tests for the installer, the hooks, the status line and the dashboard
 ```
 
-El `.gitignore` es una lista blanca: ignora todo salvo lo anterior. Historial, sesiones, caches, plugins descargados, memoria por proyecto, credenciales y los skills sincronizados desde claude.ai (`skills/synced/`) quedan fuera.
+The `.gitignore` is an allowlist: it ignores everything except the above. History, sessions, caches, downloaded plugins, per-project memory, credentials and the skills synced from claude.ai (`skills/synced/`) are left out.
 
-Para correr las pruebas:
+To run the tests:
 
 ```sh
 cd ~/.claude && python3 -m unittest discover tests
 ```
 
-## Dashboard de sesiones
+## Session dashboard
 
-![Cuatro sesiones en paneles con su oficina en pixel art: una espera una respuesta, otra está en tu turno, con los detalles abiertos, y dos trabajan; tres tienen agentes que ayudan](docs/images/dashboard-sessions.png)
+![Four sessions in panels with their pixel art offices: one is waiting for an answer, another is on your turn, with its details open, and two are working; three have agents helping](docs/images/dashboard-sessions.png)
 
-Una página local en `http://127.0.0.1:4747` con tus sesiones abiertas, qué necesita cada una y tus estadísticas de uso. Arranca sola con Claude Code.
+A local page at `http://127.0.0.1:4747` with your open sessions, what each one needs and your usage statistics. It starts on its own with Claude Code.
 
-Los estados, los temas y cómo detenerla están en **[docs/dashboard.md](docs/dashboard.md)**.
+The states, the themes and how to stop it are covered in **[docs/dashboard.md](docs/dashboard.md)** (in Spanish).
 
-## Línea de estado
+## Status line
 
-![Línea de estado: directorio, rama, modelo, esfuerzo, contexto, uso de 5 h y duración, y una segunda línea con el avance de las tareas](docs/images/statusline.png)
+![Status line: directory, branch, model, effort, context, 5-hour usage and duration, and a second line with task progress](docs/images/statusline.png)
 
-Qué significa cada parte y cómo quitarla está en **[docs/statusline.md](docs/statusline.md)**.
+What each part means and how to remove it is covered in **[docs/statusline.md](docs/statusline.md)** (in Spanish).
 
-## Licencia
+## License
 
 [MIT](LICENSE)
