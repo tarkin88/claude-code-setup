@@ -173,7 +173,7 @@ class OfficeTest(DashboardTest):
             (reply("claude-opus-5-6", "medium", 1, 20, 300), ("claude-opus-5-6", "medium", 321)),
             (reply("<synthetic>", None, 0, 0, 0), ("claude-opus-5-6", "medium", 321)),
             (reply("claude-haiku-5-5", "low", 5, isSidechain=True), ("claude-opus-5-6", "medium", 321)),
-            (compacted, ("claude-opus-5-6", "medium", 40)),
+            (compacted, ("claude-opus-5-6", "medium", None)),
             (reply("claude-haiku-5-5", None, 7), ("claude-haiku-5-5", None, 7)),
         ):
             with self.subTest(record=record):

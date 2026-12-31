@@ -4,7 +4,7 @@ Mi configuración de [Claude Code](https://code.claude.com/docs), versionada par
 
 Está pensada para trabajar en español, sobre todo en proyectos Django con PostgreSQL. Claude planea, implementa y revisa; **el commit, el push y el merge los haces tú** (los dos primeros están bloqueados en los permisos).
 
-**Contenido:** [Qué incluye](#qué-incluye) · [Flujo de trabajo](#flujo-de-trabajo-flow) · [Requisitos](#requisitos) · [Instalación](#instalación) · [Personalización](#personalización) · [Estructura](#estructura)
+**Contenido:** [Qué incluye](#qué-incluye) · [Flujo de trabajo](#flujo-de-trabajo-flow) · [Requisitos](#requisitos) · [Instalación](#instalación) · [Personalización](#personalización) · [Estructura](#estructura) · [Dashboard](#dashboard-de-sesiones) · [Línea de estado](#línea-de-estado)
 
 ## Qué incluye
 
@@ -146,7 +146,7 @@ La segunda es si quieres la [línea de estado](#línea-de-estado). Viene activad
 ├── rules/           # reglas por tipo de archivo
 ├── skills/          # skills propios
 ├── dashboard/       # servidor y página del dashboard de sesiones
-├── docs/            # guía de /flow y diagramas
+├── docs/            # guías de /flow, el dashboard y la línea de estado
 └── tests/           # pruebas del instalador, los hooks, la línea de estado y el dashboard
 ```
 
@@ -160,68 +160,17 @@ cd ~/.claude && python3 -m unittest discover tests
 
 ## Dashboard de sesiones
 
-Un hook `SessionStart` levanta un servidor local al abrir Claude Code, sin abrir el browser: guarda `http://127.0.0.1:4747` como marcador. Tiene aspecto de terminal, y cada sesión abierta es un panel con un personaje en su oficina, primero quien te necesita:
+![Cuatro sesiones en paneles con su oficina en pixel art: una espera una respuesta, otra está en tu turno, con los detalles abiertos, y dos trabajan; tres tienen agentes que ayudan](docs/images/dashboard-sessions.png)
 
-![Cuatro sesiones en paneles con su oficina en pixel art: una espera una respuesta, otra está en tu turno y dos trabajan, tres de ellas con agentes que ayudan](docs/images/dashboard-sessions.png)
+Una página local en `http://127.0.0.1:4747` con tus sesiones abiertas, qué necesita cada una y tus estadísticas de uso. Arranca sola con Claude Code.
 
-La etiqueta de la esquina superior derecha dice en qué está cada sesión:
-
-| Etiqueta | Color | Qué significa |
-|----------|-------|---------------|
-| `! permission` | Rojo | Espera que apruebes una acción. |
-| `! question` | Amarillo | Espera que respondas una pregunta. |
-| `● your turn` | Verde | Terminó y espera tu siguiente mensaje. |
-| `● background` | Morado | Terminó, pero dejó comandos corriendo. |
-| `● working` | Azul verdoso | Sigue en marcha. |
-| `? unknown` | Gris | Claude Code escribió un estado que el dashboard no conoce. |
-
-Si espera por otro motivo, dice `! needs you` en rojo. El título de la pestaña cuenta las sesiones que esperan un permiso o una respuesta.
-
-Si la sesión tiene agentes trabajando, salen detrás del personaje principal, que es quien los coordina:
-
-1. El primero hace una lluvia de ideas en su propio pizarrón.
-2. El segundo está frente al pizarrón de las tareas.
-3. El tercero discute las ideas con el primero.
-4. El cuarto trabaja en un escritorio al fondo.
-
-Del quinto en adelante no se dibujan, pero el panel dice cuántos son y, al hacer clic, qué hace cada uno. El orden es el de su id, no el de llegada: cuando uno termina o llega otro, los demás pueden cambiar de lugar. Uno que se corta a medias puede seguir ahí hasta que cierres la sesión.
-
-Cada panel muestra el avance de las tareas de la rama (`.scratch/tasks/`), y el pizarrón de la oficina lleva una nota por tarea, hasta 15: verde si está hecha, amarilla si falta. Al hacer clic salen el modelo con su effort, los tokens de contexto en uso, la lista, la rama y el tiempo de trabajo. El modelo y el contexto son los de la última respuesta, sin contar a los agentes. Caben hasta tres sesiones por fila, según el ancho de la ventana.
-
-Abajo van las estadísticas de hoy, 7 o 30 días:
-
-![Estadísticas de 7 días con gráficas por día, hora y proyecto, en modo claro](docs/images/dashboard-stats.png)
-
-Así se ve todo en una pantalla ancha:
-
-![Vista ancha: arriba cuatro sesiones con su oficina, tres por fila, y abajo las estadísticas de 7 días](docs/images/dashboard-wide.png)
-
-El costo es el estimado de Claude Code, que lo guarda, igual que las líneas, al cerrar cada sesión. El tema es Everforest, con un botón arriba a la derecha para cambiar entre claro y oscuro; al inicio sigue al sistema. La ventana de cada oficina muestra el sol en modo claro y la luna en modo oscuro.
-
-Es de solo lectura, no usa dependencias y solo acepta conexiones de tu equipo. Lee archivos internos de Claude Code (`sessions/` y `projects/`), cuyo formato puede cambiar entre versiones.
-
-El servidor sigue corriendo al cerrar Claude Code, y las demás sesiones reutilizan el mismo. Para detenerlo, por ejemplo después de actualizar el repositorio (la siguiente sesión levanta la versión nueva):
-
-```sh
-pkill -f 'server.py --no-open'
-```
-
-Para levantarlo a mano y abrir el browser, corre `python3 ~/.claude/dashboard/server.py`; acepta otro puerto como argumento si el 4747 está ocupado. Si no quieres que arranque solo, quita su hook de `settings.json`.
+Los estados, los temas y cómo detenerla están en **[docs/dashboard.md](docs/dashboard.md)**.
 
 ## Línea de estado
 
 ![Línea de estado: directorio, rama, modelo, esfuerzo, contexto, uso de 5 h y duración, y una segunda línea con el avance de las tareas](docs/images/statusline.png)
 
-- Junto a la rama, `*` indica cambios sin commitear y `(W)` que estás en un worktree.
-- Las barras de contexto y de uso de 5 h pasan a amarillo desde 70% y a rojo desde 90%.
-- Si la rama tiene tareas de `/kickoff`, una segunda línea muestra el avance con la última hecha, la actual y la siguiente. Salen de `.scratch/tasks/<rama>.md`, con `/` cambiada por `-`.
-- Los colores salen del tema de tu terminal, así que pueden variar respecto a la imagen.
-
-Así avanza la línea de tareas:
-
-![Línea de tareas en cuatro momentos: al empezar, a la mitad, en la última tarea y al terminar](docs/images/statusline-tasks.png)
-
-Para quitar la línea de estado o volver a ponerla, corre `~/.claude/install.py`.
+Qué significa cada parte y cómo quitarla está en **[docs/statusline.md](docs/statusline.md)**.
 
 ## Licencia
 

@@ -122,15 +122,16 @@ button, select { font: inherit; color: inherit; background: none; border: 0; cur
 .heading { position: absolute; z-index: 1; top: -.8em; left: 1ch; right: 1ch; display: flex; justify-content: space-between; gap: 1ch; white-space: nowrap; pointer-events: none; }
 .heading > * { padding: 0 1ch; background: var(--page); }
 .heading h3 { overflow: hidden; text-overflow: ellipsis; }
-.badge { flex: none; font-weight: 700; color: var(--ink-soft); }
+.desk { --state: var(--ink-soft); border-color: var(--state); }
+[data-badge="your-turn"] { --state: var(--ready); }
+[data-badge="background"] { --state: var(--background); }
+[data-badge="working"] { --state: var(--working); }
+[data-state="needs-you"] { --state: var(--alert); box-shadow: 0 0 0 1px var(--state); }
+[data-badge="question"] { --state: var(--question); }
+.badge { flex: none; font-weight: 700; color: var(--state); }
 .badge::before { content: "● "; }
-[data-badge="your-turn"] .badge { color: var(--ready); }
-[data-badge="background"] .badge { color: var(--background); }
-[data-badge="working"] .badge { color: var(--working); }
 [data-badge="unknown"] .badge::before { content: "? "; }
-[data-state="needs-you"] { --urgent: var(--alert); border-color: var(--urgent); box-shadow: 0 0 0 1px var(--urgent); }
-[data-badge="question"] { --urgent: var(--question); }
-[data-state="needs-you"] .badge { background: var(--urgent); color: var(--on-alert); }
+[data-state="needs-you"] .badge { background: var(--state); color: var(--on-alert); }
 [data-state="needs-you"] .badge::before { content: "! "; }
 .desk summary { cursor: pointer; list-style: none; }
 .desk summary::-webkit-details-marker { display: none; }

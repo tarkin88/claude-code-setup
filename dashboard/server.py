@@ -208,7 +208,8 @@ class Transcript:
 
     def follow_context(self, record):
         if record.get("subtype") == "compact_boundary":
-            self.context = record["compactMetadata"]["postTokens"]
+            # Its "postTokens" leaves out what gets loaded again, two or three times as much.
+            self.context = None
         message = record.get("message")
         if record.get("type") != "assistant" or record.get("isSidechain"):
             return
