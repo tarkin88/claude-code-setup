@@ -18,7 +18,7 @@ The label in the top right corner says what each session is doing, and the panel
 |-------|-------|---------------|
 | `! permission` | Red | Waiting for you to approve an action. |
 | `! question` | Yellow | Waiting for you to answer a question. |
-| `● your turn` | Green | Finished and waiting for your next message. |
+| `● your turn` | Green (blue in Rosé Pine) | Finished and waiting for your next message. |
 | `● background` | Purple | Finished, but left commands running. |
 | `● working` | Teal | Still going. |
 | `? unknown` | Gray | Claude Code wrote a state the dashboard doesn't know. |

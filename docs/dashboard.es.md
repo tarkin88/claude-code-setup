@@ -18,7 +18,7 @@ La etiqueta de la esquina superior derecha dice en qué está cada sesión, y el
 |----------|-------|---------------|
 | `! permission` | Rojo | Espera que apruebes una acción. |
 | `! question` | Amarillo | Espera que respondas una pregunta. |
-| `● your turn` | Verde | Terminó y espera tu siguiente mensaje. |
+| `● your turn` | Verde (azul en Rosé Pine) | Terminó y espera tu siguiente mensaje. |
 | `● background` | Morado | Terminó, pero dejó comandos corriendo. |
 | `● working` | Azul verdoso | Sigue en marcha. |
 | `? unknown` | Gris | Claude Code escribió un estado que el dashboard no conoce. |

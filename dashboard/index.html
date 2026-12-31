@@ -151,7 +151,7 @@ button, select { font: inherit; color: inherit; background: none; border: 0; cur
 [data-state="needs-you"] .now { -webkit-line-clamp: none; }
 .more { flex: 1 0 auto; margin: .75rem 0; padding: .75rem 0; border: dashed var(--line); border-width: 1px 0; columns: 2 24rem; column-gap: 3ch; overflow-wrap: anywhere; }
 .more > * { break-inside: avoid; }
-.tasks ul { max-height: 12.4rem; overflow-y: auto; }
+.tasks ul { position: relative; max-height: 12.4rem; overflow-y: auto; }
 .tasks li { overflow-wrap: anywhere; }
 .tasks li::before { content: "[ ] "; }
 .tasks li.done::before { content: "[x] "; }
@@ -671,7 +671,7 @@ function table(title, rows) {
 
 function renderToday() {
   const today = state.stats[1];
-  if (today) setText($("today"), `· today: ${number(today.sessions)} ${today.sessions === 1 ? "session" : "sessions"} · ${duration(today.ms)} · US$${today.cost.toFixed(2)} · +${number(today.added)} −${number(today.removed)}`);
+  if (today) setText($("today"), `· today: ${number(today.sessions)} ${today.sessions === 1 ? "session" : "sessions"} · ${duration(today.ms)} · US$${today.cost.toFixed(2)} · +${number(today.added)} −${number(today.removed)} (cost and lines exclude open sessions)`);
 }
 
 function renderStats() {
