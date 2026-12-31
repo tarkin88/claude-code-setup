@@ -21,12 +21,75 @@
   --working: light-dark(#20698f, #7fbbb3);
   --background: light-dark(#8f4a7c, #d699b6);
   --data: light-dark(#3a94c5, #7fbbb3);
-  --bugfix: light-dark(#dfa000, #dbbc7f);
+  --question: light-dark(#dfa000, #dbbc7f);
   --floor: light-dark(#a7c080, #425047);
   --floor-alt: light-dark(#9db777, #3c4841);
   --wall: light-dark(#e6e2cc, #475258);
   --trim: light-dark(#fdf6e3, #859289);
   --sky: light-dark(#7fbbb3, #3a515d);
+}
+[data-theme="rose-pine"] {
+  /* Rosé Pine: Dawn when light, Moon when dark. Some accents are shifted to reach 4.5:1 as text. */
+  --page: light-dark(#faf4ed, #232136);
+  --track: light-dark(#f2e9e1, #393552);
+  --grid: light-dark(#dfdad9, #44415a);
+  --ink: light-dark(#464261, #e0def4);
+  --ink-soft: light-dark(#6b6785, #908caa);
+  --line: light-dark(#797593, #6e6a86);
+  --alert: light-dark(#bd6c83, #eb6f92);
+  --on-alert: #191724;
+  --ready: light-dark(#286983, #4a9abb);
+  --working: light-dark(#3d757f, #9ccfd8);
+  --background: light-dark(#7d6697, #c4a7e7);
+  --data: light-dark(#56949f, #9ccfd8);
+  --question: light-dark(#ea9d34, #f6c177);
+  --floor: light-dark(#ebbcba, #44415a);
+  --floor-alt: light-dark(#e3b0ae, #393552);
+  --wall: light-dark(#f2e9e1, #56526e);
+  --trim: light-dark(#fffaf3, #908caa);
+  --sky: light-dark(#9ccfd8, #2a273f);
+}
+[data-theme="monokai-pro"] {
+  /* Unofficial, after Monokai Pro. Light green and blue are darkened to reach 4.5:1 as text. */
+  --page: light-dark(#faf4f2, #2d2a2e);
+  --track: light-dark(#ede7e5, #403e41);
+  --grid: light-dark(#d3cdcc, #403e41);
+  --ink: light-dark(#29242a, #fcfcfa);
+  --ink-soft: light-dark(#706b6e, #939293);
+  --line: light-dark(#918c8e, #939293);
+  --alert: light-dark(#e14775, #ff6188);
+  --on-alert: #19181a;
+  --ready: light-dark(#1e7f55, #a9dc76);
+  --working: light-dark(#187a92, #78dce8);
+  --background: light-dark(#7058be, #ab9df2);
+  --data: light-dark(#1c8ca8, #78dce8);
+  --question: light-dark(#cc7a0a, #ffd866);
+  --floor: light-dark(#d3cdcc, #403e41);
+  --floor-alt: light-dark(#bfb9ba, #221f22);
+  --wall: light-dark(#ede7e5, #5b595c);
+  --trim: light-dark(#faf4f2, #939293);
+  --sky: light-dark(#78dce8, #19181a);
+}
+[data-theme="catppuccin"] {
+  /* Catppuccin: Latte when light, Mocha when dark. Latte green and teal are darkened to reach 4.5:1 as text. */
+  --page: light-dark(#eff1f5, #1e1e2e);
+  --track: light-dark(#dce0e8, #313244);
+  --grid: light-dark(#ccd0da, #313244);
+  --ink: light-dark(#4c4f69, #cdd6f4);
+  --ink-soft: light-dark(#5c5f77, #a6adc8);
+  --line: light-dark(#7c7f93, #7f849c);
+  --alert: light-dark(#e64553, #f38ba8);
+  --on-alert: #11111b;
+  --ready: light-dark(#2f7a20, #a6e3a1);
+  --working: light-dark(#12747a, #94e2d5);
+  --background: light-dark(#8839ef, #cba6f7);
+  --data: light-dark(#179299, #94e2d5);
+  --question: light-dark(#df8e1d, #f9e2af);
+  --floor: light-dark(#ccd0da, #45475a);
+  --floor-alt: light-dark(#bcc0cc, #313244);
+  --wall: light-dark(#dce0e8, #585b70);
+  --trim: light-dark(#eff1f5, #9399b2);
+  --sky: light-dark(#89dceb, #11111b);
 }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
@@ -66,7 +129,7 @@ button, select { font: inherit; color: inherit; background: none; border: 0; cur
 [data-badge="working"] .badge { color: var(--working); }
 [data-badge="unknown"] .badge::before { content: "? "; }
 [data-state="needs-you"] { --urgent: var(--alert); border-color: var(--urgent); box-shadow: 0 0 0 1px var(--urgent); }
-[data-badge="question"] { --urgent: var(--bugfix); }
+[data-badge="question"] { --urgent: var(--question); }
 [data-state="needs-you"] .badge { background: var(--urgent); color: var(--on-alert); }
 [data-state="needs-you"] .badge::before { content: "! "; }
 .desk summary { cursor: pointer; list-style: none; }
@@ -134,7 +197,7 @@ td, th { text-align: left; font-weight: 400; padding: 0 3ch 0 0; }
 <main>
   <header>
     <div id="theme">
-      <label>theme <select><option>Everforest</option></select></label>
+      <label>theme <select><option value="everforest">Everforest</option><option value="rose-pine">Rosé Pine</option><option value="monokai-pro">Monokai Pro</option><option value="catppuccin">Catppuccin</option></select></label>
       <button id="mode" type="button"></button>
     </div>
     <p class="prompt soft" aria-hidden="true">~/.claude <b>❯</b> dashboard --watch <i></i></p>
@@ -150,8 +213,8 @@ td, th { text-align: left; font-weight: 400; padding: 0 3ch 0 0; }
     <h2 id="stats-title">stats</h2>
     <fieldset>
       <legend class="sr">Period</legend>
-      <label><input type="radio" name="range" value="1"><span>today</span></label>
-      <label><input type="radio" name="range" value="7" checked><span>7 days</span></label>
+      <label><input type="radio" name="range" value="1" checked><span>today</span></label>
+      <label><input type="radio" name="range" value="7"><span>7 days</span></label>
       <label><input type="radio" name="range" value="30"><span>30 days</span></label>
     </fieldset>
     <div id="tiles"></div>
@@ -177,13 +240,13 @@ function setText(node, text) {
   if (node.textContent !== text) node.textContent = text;
 }
 
-function ago(time) {
+function elapsed(time) {
   const minutes = Math.max(0, Math.floor((Date.now() - new Date(time)) / 60000));
   if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} min ago`;
-  if (minutes < 1440) return `${Math.floor(minutes / 60)} h ago`;
+  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 1440) return `${Math.floor(minutes / 60)} h`;
   const days = Math.floor(minutes / 1440);
-  return `${days} ${days === 1 ? "day" : "days"} ago`;
+  return `${days} ${days === 1 ? "day" : "days"}`;
 }
 
 function duration(ms) {
@@ -526,7 +589,7 @@ function renderHeadline() {
 }
 
 function projectText({ project, since }) {
-  return since ? `${project} · ${ago(since).replace(" ago", "")}` : project;
+  return since ? `${project} · ${elapsed(since)}` : project;
 }
 
 function renderTimes() {
@@ -630,11 +693,15 @@ function renderStats() {
   );
 }
 
+const themeSelect = document.querySelector("#theme select");
 const systemDark = matchMedia("(prefers-color-scheme: dark)");
 const systemMode = () => (systemDark.matches ? "dark" : "light");
 const currentMode = () => localStorage.getItem("mode") || systemMode();
 
-function applyMode() {
+function applyTheme() {
+  const theme = localStorage.getItem("theme") || "everforest";
+  document.documentElement.dataset.theme = theme;
+  themeSelect.value = theme;
   document.documentElement.style.colorScheme = currentMode();
   $("mode").textContent = currentMode() === "dark" ? "Light mode" : "Dark mode";
   for (const parts of desks.values()) paintScene(parts);
@@ -644,11 +711,15 @@ $("mode").onclick = () => {
   // Back on the system's mode, follow the system again.
   if (next === systemMode()) localStorage.removeItem("mode");
   else localStorage.setItem("mode", next);
-  applyMode();
+  applyTheme();
 };
-systemDark.onchange = applyMode;
-window.onstorage = applyMode;
-applyMode();
+themeSelect.onchange = () => {
+  localStorage.setItem("theme", themeSelect.value);
+  applyTheme();
+};
+systemDark.onchange = applyTheme;
+window.onstorage = applyTheme;
+applyTheme();
 for (const input of document.querySelectorAll("[name=range]")) input.onchange = renderStats;
 // shortcut: browsers allow about six of these per host, share one across tabs if more are ever kept open.
 const events = new EventSource("/events");
