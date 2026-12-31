@@ -159,6 +159,28 @@ class OfficeTest(DashboardTest):
                 self.add_transcript("s1", record)
                 self.assertEqual(self.sessions()[0]["lastPrompt"], expected)
 
+    def test_model_effort_and_context_of_the_last_reply(self):
+        self.add_session()
+
+        def reply(model, effort, *tokens, **data):
+            keys = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
+            message = {"model": model, "usage": {"output_tokens": 9, **dict(zip(keys, tokens))}, "content": []}
+            return {"type": "assistant", "effort": effort, "message": message, **data}
+
+        compacted = {"type": "system", "subtype": "compact_boundary", "compactMetadata": {"postTokens": 40}}
+        for record, expected in (
+            ({"type": "last-prompt", "lastPrompt": "hi"}, (None, None, None)),
+            (reply("claude-opus-5-6", "medium", 1, 20, 300), ("claude-opus-5-6", "medium", 321)),
+            (reply("<synthetic>", None, 0, 0, 0), ("claude-opus-5-6", "medium", 321)),
+            (reply("claude-haiku-5-5", "low", 5, isSidechain=True), ("claude-opus-5-6", "medium", 321)),
+            (compacted, ("claude-opus-5-6", "medium", 40)),
+            (reply("claude-haiku-5-5", None, 7), ("claude-haiku-5-5", None, 7)),
+        ):
+            with self.subTest(record=record):
+                self.add_transcript("s1", record)
+                session = self.sessions()[0]
+                self.assertEqual(tuple(session.get(key) for key in ("model", "effort", "context")), expected)
+
     def add_agent(self, name, folder="demo", minutes_ago=0, **meta):
         agents = self.home / "projects" / folder / "s1" / "subagents"
         agents.mkdir(parents=True, exist_ok=True)
@@ -218,94 +240,6 @@ class OfficeTest(DashboardTest):
         with file.open("a") as out:
             out.write(line[20:])
         self.assertEqual(self.sessions()[0].get("lastPrompt"), "second")
-
-    def add_kickoff(self, session_id, args, *records, command="kickoff", **data):
-        text = f"<command-message>{command}</command-message>\n<command-name>/{command}</command-name>\n"
-        first = {
-            "type": "user",
-            "timestamp": "2026-01-01T10:00:00.000Z",
-            "cwd": "/work/shop",
-            "gitBranch": "dev",
-            "message": {"content": f"{text}<command-args>{args}</command-args>"},
-            **data,
-        }
-        self.add_transcript(session_id, first, *records)
-
-    def kickoffs(self):
-        return self.office.state()["kickoffs"]
-
-    def test_seven_latest_kickoffs_one_per_session(self):
-        for day in range(1, 10):
-            self.add_kickoff(f"k{day}", "feature: x", timestamp=f"2026-01-0{day}T10:00:00.000Z")
-        self.add_kickoff("k3", "feature: again", timestamp="2026-01-10T10:00:00.000Z", command="flow")
-        self.assertEqual([k["id"] for k in self.kickoffs()], ["k3", "k9", "k8", "k7", "k6", "k5", "k4"])
-
-    def test_kickoff_type(self):
-        cases = {
-            "feature: export": "feature",
-            "Bugfix: login": "bugfix",
-            "bug: total": "bugfix",
-            "hotfix cart": "hotfix",
-            "featured products page": None,
-            "take https://acme.atlassian.net/browse/SHOP-7": None,
-        }
-        for number, args in enumerate(cases):
-            self.office = server.Office(self.home)
-            self.add_kickoff(f"t{number}", args, timestamp=f"2026-01-01T10:00:0{number}.000Z")
-            with self.subTest(args=args):
-                self.assertEqual([k["type"] for k in self.kickoffs()][:1], [cases[args]])
-
-    def test_kickoff_details(self):
-        create = {"type": "tool_use", "id": "c1", "name": "mcp__atlassian__createJiraIssue", "input": {}}
-        created = {
-            "type": "tool_result",
-            "tool_use_id": "c1",
-            "content": [{"type": "text", "text": '{"data":{"key":"SHOP-12"}}'}],
-        }
-        self.add_kickoff(
-            "k1",
-            "feature: export the cart",
-            {"type": "ai-title", "aiTitle": "Cart export"},
-            {"type": "assistant", "gitBranch": "dev", "message": {"content": [create]}},
-            {"type": "user", "gitBranch": "dev", "message": {"content": [created]}},
-            {"type": "assistant", "gitBranch": "feature/shop-12-export", "message": {"content": []}},
-            {"type": "pr-link", "prNumber": 9, "prUrl": "https://github.com/acme/shop/pull/9"},
-            {"type": "assistant", "gitBranch": "dev", "message": {"content": []}},
-        )
-        [kickoff] = self.kickoffs()
-        self.assertEqual(
-            {k: kickoff.get(k) for k in ("title", "summary", "project", "at", "ticket", "branch", "pr")},
-            {
-                "title": "Cart export",
-                "summary": "export the cart",
-                "project": "shop",
-                "at": "2026-01-01T10:00:00.000Z",
-                "ticket": "SHOP-12",
-                "branch": "feature/shop-12-export",
-                "pr": {"number": 9, "url": "https://github.com/acme/shop/pull/9"},
-            },
-        )
-
-    def test_resume_command_quotes_the_folder(self):
-        self.add_kickoff("k1", "feature: x", cwd="/work/my shop")
-        self.assertEqual([k.get("resume") for k in self.kickoffs()], ["cd '/work/my shop' && claude --resume k1"])
-
-    def test_kickoff_takes_the_ticket_from_a_link(self):
-        self.add_kickoff("k1", "take https://acme.atlassian.net/browse/SHOP-7 in UTF-8")
-        self.assertEqual([k["ticket"] for k in self.kickoffs()], ["SHOP-7"])
-
-    def test_ignores_quoted_kickoffs_and_temporary_folders(self):
-        for number, folder in enumerate(("/private/tmp", "/tmp", "/var/folders/ab", "/private/var/folders/ab")):
-            self.add_kickoff(f"tmp{number}", "feature: x", cwd=f"{folder}/demo")
-        self.add_kickoff("skill", "feature: x", isMeta=True)
-        quoted = "look: <command-name>/kickoff</command-name>"
-        self.add_transcript("quoted", {"type": "user", "cwd": "/work/shop", "message": {"content": quoted}})
-        self.add_kickoff("real", "feature: x")
-        self.assertEqual([k["id"] for k in self.kickoffs()], ["real"])
-
-    def test_projects_under_var_www_are_not_temporary(self):
-        self.add_kickoff("k1", "feature: x", cwd="/var/www/shop")
-        self.assertEqual([k["project"] for k in self.kickoffs()], ["shop"])
 
     def at(self, days_ago=0, hour=9):
         moment = datetime.now().replace(hour=hour, minute=0, second=0, microsecond=0) - timedelta(days=days_ago)
@@ -372,22 +306,25 @@ class OfficeTest(DashboardTest):
             [("library", 40), ("shop", 30), ("temporary", 1)],
         )
 
+    def test_stats_name_the_project_of_each_folder(self):
+        for folder, project in (
+            ("/var/www/shop", "shop"),
+            ("/work/shop/.claude/worktrees/gone", "shop"),
+            ("/private/tmp/x", "temporary"),
+            ("/tmp/x", "temporary"),
+            ("/var/folders/ab/x", "temporary"),
+            ("/private/var/folders/ab/x", "temporary"),
+        ):
+            with self.subTest(folder=folder):
+                self.add_transcript("s", {**self.turn(1), "cwd": folder})
+                self.assertEqual([found["name"] for found in self.stats(1)["projects"]], [project])
+                self.office = server.Office(self.home)
+                (self.home / "projects" / "demo" / "s.jsonl").unlink()
+
     def test_session_work_time(self):
         self.add_session()
         self.add_transcript("s1", self.turn(10, days_ago=1), self.turn(5))
         self.assertEqual(self.sessions()[0].get("workMs"), 900000)
-
-    def created_ticket(self, key):
-        call = {"type": "tool_use", "id": key, "name": "mcp__atlassian__createJiraIssue", "input": {}}
-        text = json.dumps({"data": {"key": key}})
-        result = {"type": "tool_result", "tool_use_id": key, "content": [{"type": "text", "text": text}]}
-        return [
-            {"type": "assistant", "message": {"content": [call]}},
-            {"type": "user", "message": {"content": [result]}},
-        ]
-
-    def on_branch(self, branch):
-        return {"type": "assistant", "gitBranch": branch, "message": {"content": []}}
 
     def test_transcript_moved_to_a_worktree_folder_keeps_updating(self):
         self.add_session()
@@ -399,131 +336,6 @@ class OfficeTest(DashboardTest):
         with moved.open("a") as file:
             file.write(json.dumps({"type": "last-prompt", "lastPrompt": "after"}) + "\n")
         self.assertEqual(self.sessions()[0]["lastPrompt"], "after")
-
-    def test_flow_follow_ups_keep_the_original_kickoff(self):
-        later = {"command": "flow", "timestamp": "2026-01-03T10:00:00.000Z"}
-        for args in ("", "merged", "SHOP-7", "ya hice push"):
-            self.office = server.Office(self.home)
-            session_id = f"k-{args}"
-            self.add_kickoff(session_id, "feature: SHOP-7 export", timestamp="2026-01-02T10:00:00.000Z")
-            self.add_kickoff(session_id, args, **later)
-            with self.subTest(args=args):
-                [kickoff] = [k for k in self.kickoffs() if k["id"] == session_id]
-                self.assertEqual((kickoff["type"], kickoff["at"][:10]), ("feature", "2026-01-02"))
-
-    def test_second_kickoff_starts_clean(self):
-        pr = {"type": "pr-link", "prNumber": 1, "prUrl": "https://github.com/acme/shop/pull/1"}
-        self.add_kickoff("k1", "feature: a", *self.created_ticket("SHOP-1"), pr, self.on_branch("feature/one"))
-        self.add_kickoff("k1", "bugfix: b", self.on_branch("feature/one"), gitBranch="feature/one")
-        [kickoff] = self.kickoffs()
-        self.assertEqual((kickoff["ticket"], kickoff["branch"], kickoff["pr"]), (None, None, None))
-        self.add_transcript("k1", *self.created_ticket("SHOP-2"), self.on_branch("bugfix/two"))
-        [kickoff] = self.kickoffs()
-        self.assertEqual((kickoff["ticket"], kickoff["branch"]), ("SHOP-2", "bugfix/two"))
-
-    def pull(self, number):
-        return {"type": "pr-link", "prNumber": number, "prUrl": f"https://github.com/acme/shop/pull/{number}"}
-
-    def card(self):
-        [kickoff] = self.kickoffs()
-        return kickoff["type"], kickoff["ticket"], kickoff["branch"], kickoff["pr"] and kickoff["pr"]["number"]
-
-    def test_first_kickoff_ignores_what_the_session_did_before(self):
-        self.add_transcript("k1", self.on_branch("feature/old"), *self.created_ticket("SHOP-1"), self.pull(1))
-        self.add_kickoff("k1", "feature: new", self.on_branch("feature/old"), gitBranch="feature/old")
-        self.assertEqual(self.card(), ("feature", None, None, None))
-        self.add_transcript("k1", self.on_branch("dev"), self.on_branch("feature/new"), self.pull(2))
-        self.assertEqual(self.card(), ("feature", None, "feature/new", 2))
-
-    def test_pull_request_of_the_starting_branch_is_not_the_task_one(self):
-        self.add_kickoff("k1", "feature: new", self.on_branch("feature/old"), gitBranch="feature/old")
-        self.add_transcript("k1", self.pull(1))
-        self.assertEqual(self.card(), ("feature", None, None, None))
-        self.add_transcript("k1", self.on_branch("feature/new"), self.pull(2))
-        self.assertEqual(self.card(), ("feature", None, "feature/new", 2))
-
-    def test_repeated_pull_request_of_the_previous_task_is_not_the_new_one(self):
-        for start, *then in [("feature/old", "feature/new"), ("main",)]:
-            with self.subTest(start=start):
-                self.add_kickoff(start[:4], "feature: old", self.on_branch("feature/old"), self.pull(1))
-                self.add_kickoff(start[:4], "feature: new", *map(self.on_branch, then), self.pull(1), gitBranch=start)
-                pulls = {card["id"]: card["pr"] for card in self.kickoffs()}
-                self.assertIsNone(pulls[start[:4]])
-                self.add_transcript(start[:4], self.on_branch("feature/new"), self.pull(2), self.pull(1))
-                pulls = {card["id"]: card["pr"] for card in self.kickoffs()}
-                self.assertEqual(pulls[start[:4]]["number"], 2)
-
-    def test_second_kickoff_of_the_same_ticket_gets_its_pull_request_back(self):
-        branch = "feature/SHOP-7-cart"
-        for start in (branch, "dev"):
-            with self.subTest(start=start):
-                self.add_kickoff(start[:3], "feature: other", self.on_branch("feature/other"), self.pull(1))
-                self.add_kickoff(start[:3], "feature: SHOP-7 cart", self.on_branch(branch), self.pull(2))
-                self.add_kickoff(start[:3], "feature: SHOP-7 cart", self.on_branch(branch), gitBranch=start)
-                self.add_transcript(start[:3], self.pull(1), self.pull(2), self.pull(1))
-                pulls = {card["id"]: card["pr"] for card in self.kickoffs()}
-                self.assertEqual((pulls[start[:3]] or {}).get("number"), 2)
-
-    def test_pull_request_of_a_kickoff_started_on_the_branch_of_its_ticket(self):
-        branch = "feature/SHOP-7-cart"
-        self.add_kickoff("s1", "feature: SHOP-7 cart", self.on_branch(branch), self.pull(1), gitBranch=branch)
-        self.assertEqual(self.kickoffs()[0]["pr"]["number"], 1)
-
-    def test_pull_request_of_a_kickoff_on_a_base_branch(self):
-        self.add_kickoff("k1", "feature: new", self.on_branch("main"), self.pull(1), gitBranch="main")
-        self.assertEqual(self.card(), ("feature", None, None, 1))
-
-    def test_flow_with_a_type_starts_clean(self):
-        self.add_kickoff("k1", "feature: SHOP-1 export", self.on_branch("feature/shop-1-export"), self.pull(1))
-        self.add_kickoff("k1", "bugfix: totals", command="flow", gitBranch="feature/shop-1-export")
-        self.assertEqual(self.card(), ("bugfix", None, None, None))
-
-    def test_flow_resuming_a_branch_keeps_it(self):
-        self.add_transcript("k1", self.on_branch("feature/export"), self.pull(1))
-        self.add_kickoff("k1", "", command="flow", gitBranch="feature/export")
-        self.assertEqual(self.card(), (None, None, "feature/export", 1))
-
-    def test_docs_branch_after_the_merge_does_not_replace_the_task(self):
-        self.add_kickoff("k1", "feature: export", *self.created_ticket("SHOP-9"))
-        self.add_transcript("k1", self.on_branch("feature/shop-9-export"), self.pull(1), self.pull(2))
-        self.add_transcript("k1", self.on_branch("chore/SHOP-9-docs"), self.pull(3), self.on_branch("develop"))
-        self.assertEqual(self.card(), ("feature", "SHOP-9", "feature/shop-9-export", 2))
-
-    def test_flow_with_the_ticket_of_the_branch_is_a_follow_up(self):
-        (self.home / "jira.json").write_text('{"project": "SHOP"}')
-        self.office = server.Office(self.home)
-        self.add_kickoff("k1", "feature: export", self.on_branch("feature/shop-9-export"))
-        self.add_kickoff("k1", "SHOP-9", command="flow", gitBranch="feature/shop-9-export")
-        self.assertEqual(self.card(), ("feature", "SHOP-9", "feature/shop-9-export", None))
-        self.add_kickoff("k1", "SHOP-10", command="flow", gitBranch="feature/shop-9-export")
-        self.assertEqual(self.card(), (None, "SHOP-10", None, None))
-
-    def test_develop_is_a_base_branch(self):
-        self.add_kickoff("k1", "feature: x", self.on_branch("develop"))
-        self.assertEqual(self.card(), ("feature", None, None, None))
-
-    def test_ticket_typed_without_a_link(self):
-        cases = {
-            "SHOP-7": "SHOP-7",
-            "MY_APP-7": "MY_APP-7",
-            "bugfix: SHOP-8 login": "SHOP-8",
-            "feature: UTF-8 names": None,
-        }
-        for number, (args, ticket) in enumerate(cases.items()):
-            self.add_kickoff(f"k{number}", args)
-            with self.subTest(args=args):
-                self.assertEqual({k["id"]: k["ticket"] for k in self.kickoffs()}[f"k{number}"], ticket)
-
-    def test_ticket_from_the_branch_needs_the_configured_project(self):
-        (self.home / "jira.json").write_text('{"project": "SHOP"}')
-        self.office = server.Office(self.home)
-        self.add_kickoff("k1", "feature: x", self.on_branch("feature/export-shop-9"))
-        self.add_kickoff("k2", "bugfix: y", self.on_branch("bugfix/error-404"))
-        self.assertEqual({k["id"]: k["ticket"] for k in self.kickoffs()}, {"k1": "SHOP-9", "k2": None})
-
-    def test_linked_ticket_wins_over_one_created_later(self):
-        self.add_kickoff("k1", "take https://acme.atlassian.net/browse/SHOP-7", *self.created_ticket("SHOP-20"))
-        self.assertEqual([k["ticket"] for k in self.kickoffs()], ["SHOP-7"])
 
     def test_a_malformed_session_does_not_hide_the_others(self):
         self.add_session(sessionId="good")
@@ -545,14 +357,6 @@ class OfficeTest(DashboardTest):
         self.add_transcript("s1", {"type": "last-prompt", "lastPrompt": "still here"})
         session = self.sessions()[0]
         self.assertEqual((session["lastAction"], session["lastPrompt"]), ("Quiz", "still here"))
-
-    def test_resume_command_for_a_deleted_worktree(self):
-        self.add_kickoff("k1", "feature: x", cwd="/work/shop/.claude/worktrees/gone")
-        self.assertEqual([k["resume"] for k in self.kickoffs()], ["cd /work/shop && claude --resume k1"])
-
-    def test_no_resume_command_when_fish_would_misread_the_folder(self):
-        self.add_kickoff("k1", "feature: x", cwd="/work/x\\'; echo pwned; #")
-        self.assertEqual([k["resume"] for k in self.kickoffs()], [None])
 
     def test_submodule_is_its_own_project(self):
         library, _, _ = self.add_repo("main")

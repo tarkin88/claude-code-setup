@@ -7,7 +7,6 @@ import http.client
 import json
 import os
 import re
-import shlex
 import socket
 import socketserver
 import subprocess
@@ -30,19 +29,10 @@ STATES = {
     "busy": "working",
 }
 WAITING = {"permission prompt": "permission", "input needed": "question"}
-KICKOFFS = 7
 RANGES = (1, 7, 30)
 TOTALS = ("cost", "added", "removed", "ms")
-BASE_BRANCHES = {"dev", "develop", "main", "master", "staging", "HEAD", ""}
 TEMPORARY = ("/private/tmp/", "/private/var/folders/", "/tmp/", "/var/folders/")
-TICKET = r"[A-Z][A-Z0-9_]+-\d+"
 MALFORMED = (ValueError, KeyError, TypeError, AttributeError)
-COMMAND = re.compile(
-    r"\s*(?:<command-message>.*?</command-message>\s*)?<command-name>/(kickoff|flow)</command-name>"
-    r"(?:.*?<command-args>(.*?)</command-args>)?",
-    re.DOTALL,
-)
-
 PASTED = re.compile(r"</?pasted_content[^>]*>")
 STOPPED = re.compile(
     r"<task-id>(\w+)</task-id>(?:(?!<status>).)*<status>(?:killed|stopped|failed)</status>",
@@ -127,28 +117,6 @@ def describe(tool):
     return f"{tool['name']} {Path(data.get('file_path') or '').name}".strip()
 
 
-def split_type(args):
-    match = re.match(r"\s*(feature|bugfix|bug|hotfix)\b[:\s]*", args, re.IGNORECASE)
-    if not match:
-        return None, args.strip()
-    kind = match[1].lower()
-    return "bugfix" if kind == "bug" else kind, args[match.end() :].strip()
-
-
-def ticket_in(args):
-    """The ticket linked anywhere, or typed as the first word after the type."""
-    match = re.search(rf"/browse/({TICKET})", args) or re.match(
-        rf"(?!UTF-|ISO-|SHA-)({TICKET})\b", split_type(args)[1]
-    )
-    return match and match[1]
-
-
-def names(branch, ticket):
-    return bool(
-        branch and ticket and re.search(rf"\b{ticket}\b", branch, re.IGNORECASE)
-    )
-
-
 class Transcript:
     """Digest of an append-only .jsonl: each refresh reads only what is new."""
 
@@ -156,11 +124,10 @@ class Transcript:
         b'"last-prompt"',
         b'"gitBranch"',
         b'"message"',
-        b'"ai-title"',
-        b'"pr-link"',
         b'"cost-state"',
         b'"turn_duration"',
         b'"queue-operation"',
+        b'"compact_boundary"',
     )
 
     def __init__(self, path):
@@ -169,11 +136,9 @@ class Transcript:
 
     def reset(self):
         self.offset = 0
-        self.last_prompt = self.last_action = self.title = self.kickoff = self.pr = None
-        self.branch = self.current = self.created_ticket = self.previous_branch = None
-        self.create_calls = set()
+        self.last_prompt = self.last_action = None
+        self.model = self.effort = self.context = None
         self.stopped = {}
-        self.seen_prs, self.earlier_prs = set(), set()
         self.cwd = self.moment = None
         self.usage = {}
         self.replies = set()
@@ -201,14 +166,8 @@ class Transcript:
         kind = record.get("type")
         if kind == "last-prompt":
             self.last_prompt = record.get("lastPrompt") or self.last_prompt
-        elif kind == "ai-title":
-            self.title = record.get("aiTitle")
-        elif kind == "pr-link" and self.is_task_pr(record.get("prUrl")):
-            self.pr = {"number": record.get("prNumber"), "url": record.get("prUrl")}
-        if kind == "pr-link":
-            self.seen_prs.add(record.get("prUrl"))
-        self.follow_branch(record.get("gitBranch"))
         self.measure(record)
+        self.follow_context(record)
         if kind == "queue-operation" and record.get("operation") == "enqueue":
             notice = STOPPED.search(record.get("content") or "")
             if notice:
@@ -219,26 +178,6 @@ class Transcript:
             content = [{"type": "text", "text": content}]
         for block in content or []:
             self.read_block(block, record)
-
-    def is_task_pr(self, url):
-        if url in self.earlier_prs:
-            return False
-        if not self.branch and (self.previous_branch or "") not in BASE_BRANCHES:
-            return False  # Still on the branch of the work before the kickoff.
-        return not self.pr or self.current == self.branch
-
-    def follow_branch(self, branch):
-        if not branch:
-            return
-        self.current = branch
-        if names(self.branch, self.ticket):
-            return  # The task's own branch stays, whatever the session visits later.
-        if branch != self.previous_branch:
-            self.previous_branch = None
-        if branch not in BASE_BRANCHES and (
-            branch != self.previous_branch or names(branch, self.ticket)
-        ):
-            self.branch = branch
 
     def measure(self, record):
         self.cwd = self.cwd or record.get("cwd")
@@ -267,6 +206,25 @@ class Transcript:
                 self.replies.add(reply)
                 self.today()["hours"][self.moment.hour] += 1
 
+    def follow_context(self, record):
+        if record.get("subtype") == "compact_boundary":
+            self.context = record["compactMetadata"]["postTokens"]
+        message = record.get("message")
+        if record.get("type") != "assistant" or record.get("isSidechain"):
+            return
+        usage = message.get("usage")
+        # Claude Code signs its own notices, such as an API error, as "<synthetic>".
+        if usage and message.get("model") != "<synthetic>":
+            self.model, self.effort = message.get("model"), record.get("effort")
+            self.context = sum(
+                usage.get(key) or 0
+                for key in (
+                    "input_tokens",
+                    "cache_creation_input_tokens",
+                    "cache_read_input_tokens",
+                )
+            )
+
     def today(self):
         return self.usage.setdefault(
             self.moment.date(), {**dict.fromkeys(TOTALS, 0), "hours": [0] * 24}
@@ -275,68 +233,26 @@ class Transcript:
     def read_block(self, block, record):
         if block.get("type") == "tool_use":
             self.last_action = describe(block)
-            if block["name"].endswith("createJiraIssue"):
-                self.create_calls.add(block["id"])
-        elif (
-            block.get("type") == "tool_result"
-            and block.get("tool_use_id") in self.create_calls
-        ):
-            key = re.search(rf"key\W+({TICKET})", json.dumps(block.get("content")))
-            self.created_ticket = self.created_ticket or (key and key[1])
         elif (
             block.get("type") == "text"
             and record["type"] == "user"
             and not record.get("isMeta")
+            and (record.get("origin") or {}).get("kind") == "human"
+            and not block["text"].startswith("<command-")
         ):
-            command = COMMAND.match(block["text"])
-            if command:
-                self.read_command(command[1], command[2] or "", record)
-            elif (record.get("origin") or {}).get("kind") == "human" and not block[
-                "text"
-            ].startswith("<command-"):
-                # Claude Code does not write a "last-prompt" record for every message.
-                self.last_prompt = PASTED.sub("", block["text"]).strip()
-
-    @property
-    def ticket(self):
-        return (self.kickoff and ticket_in(self.kickoff["args"])) or self.created_ticket
-
-    def read_command(self, command, args, record):
-        branch, asked = record.get("gitBranch"), ticket_in(args)
-        same_task = asked and (
-            asked == self.ticket or names(self.branch, asked) or names(branch, asked)
-        )
-        # shortcut: "/flow <description>" without its type passes as a follow-up, nothing tells it from "ya hice push".
-        resumes = (
-            command == "flow" and not split_type(args)[0] and (not asked or same_task)
-        )
-        if resumes and self.kickoff:
-            return
-        if not resumes:
-            own_pr = {self.pr["url"]} if same_task and self.pr else set()
-            self.earlier_prs = self.seen_prs - own_pr
-            self.previous_branch = branch
-            self.branch = self.created_ticket = self.pr = None
-            self.create_calls.clear()
-        self.kickoff = {"at": record["timestamp"], "cwd": record["cwd"], "args": args}
+            # Claude Code does not write a "last-prompt" record for every message.
+            self.last_prompt = PASTED.sub("", block["text"]).strip()
 
 
 class Office:
     def __init__(self, home):
         self.home = Path(home)
         self.transcripts = {}
-        try:
-            self.jira_project = json.loads(
-                (self.home / "jira.json").read_text(encoding="utf-8")
-            )["project"]
-        except (OSError, *MALFORMED):
-            self.jira_project = None
 
     def state(self):
         self.refresh_transcripts()
         return {
             "sessions": self.sessions(),
-            "kickoffs": self.kickoffs(),
             "stats": self.stats(),
         }
 
@@ -378,6 +294,9 @@ class Office:
             ),
             "lastPrompt": transcript and transcript.last_prompt,
             "lastAction": transcript and transcript.last_action,
+            "model": transcript and transcript.model,
+            "effort": transcript and transcript.effort,
+            "context": transcript and transcript.context,
             "workMs": sum(day["ms"] for day in transcript.usage.values())
             if transcript
             else 0,
@@ -419,48 +338,6 @@ class Office:
     def project_of(self, transcript):
         cwd = transcript.cwd or ""
         return "temporary" if cwd.startswith(TEMPORARY) else main_checkout(cwd).name
-
-    def kickoffs(self):
-        started = [
-            (transcript.kickoff["at"], session_id)
-            for session_id, transcript in self.transcripts.items()
-            if transcript.kickoff
-            and not transcript.kickoff["cwd"].startswith(TEMPORARY)
-        ]
-        return [
-            self.kickoff(session_id)
-            for _, session_id in sorted(started, reverse=True)[:KICKOFFS]
-        ]
-
-    def ticket_of_branch(self, branch):
-        if not branch or not self.jira_project:
-            return None
-        match = re.search(
-            rf"\b{re.escape(self.jira_project)}-\d+\b", branch, re.IGNORECASE
-        )
-        return match and match[0].upper()
-
-    def kickoff(self, session_id):
-        transcript = self.transcripts[session_id]
-        kind, summary = split_type(transcript.kickoff["args"])
-        cwd = transcript.kickoff["cwd"]
-        checkout = main_checkout(cwd)
-        folder = cwd if Path(cwd).is_dir() else str(checkout)
-        resume = f"cd {shlex.quote(folder)} && claude --resume {session_id}"
-        return {
-            "id": session_id,
-            "type": kind,
-            "title": transcript.title,
-            "summary": summary[:200],
-            "project": checkout.name,
-            "at": transcript.kickoff["at"],
-            # fish reads a backslash inside single quotes as an escape, so the quoting would not hold.
-            "resume": None if "\\" in folder else resume,
-            "ticket": transcript.ticket or self.ticket_of_branch(transcript.branch),
-            "branch": transcript.branch,
-            "pr": transcript.pr,
-            "tasks": read_tasks(checkout, transcript.branch or ""),
-        }
 
 
 class Handler(BaseHTTPRequestHandler):

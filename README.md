@@ -28,7 +28,7 @@ Está pensada para trabajar en español, sobre todo en proyectos Django con Post
 | Subagente `django-reviewer` | Revisa migraciones, ORM, complejidad y estilo, sin modificar archivos. |
 | Subagente `security-auditor` | Busca IDOR, campos expuestos, permisos omitidos e inyección SQL, sin modificar archivos. |
 | Hook `scratch-status.sh` | Al iniciar sesión o tras `/clear`, lista los tickets abiertos en `.scratch/`. |
-| Hook del [dashboard](#dashboard-de-sesiones) | Al iniciar o retomar una sesión, deja corriendo una página local con tus sesiones, estadísticas y los últimos kickoffs. |
+| Hook del [dashboard](#dashboard-de-sesiones) | Al iniciar o retomar una sesión, deja corriendo una página local con tus sesiones y estadísticas. |
 | Hook `atlassian-project-only.py` | Deja leer cualquier proyecto de Jira con el MCP de Atlassian, pero escribir solo en el tuyo. Las lecturas se aprueban sin pedirte confirmación. |
 | Hook `ruff-format.sh` | Corrige y formatea cada `.py` que edita Claude, si el proyecto configura ruff. |
 | Reglas de pytest, SQL y migraciones | Se aplican al trabajar con archivos `*.py`, `*.sql` y `**/migrations/*.py`. |
@@ -186,13 +186,15 @@ Si la sesión tiene agentes trabajando, salen detrás del personaje principal, q
 
 Del quinto en adelante no se dibujan, pero el panel dice cuántos son y, al hacer clic, qué hace cada uno. El orden es el de su id, no el de llegada: cuando uno termina o llega otro, los demás pueden cambiar de lugar. Uno que se corta a medias puede seguir ahí hasta que cierres la sesión.
 
-Cada panel muestra el avance de las tareas de la rama (`.scratch/tasks/`), y el pizarrón de la oficina lleva una nota por tarea, hasta 15: verde si está hecha, amarilla si falta. Al hacer clic salen la lista, la rama y el tiempo de trabajo. Después van las estadísticas de hoy, 7 o 30 días y los últimos 7 kickoffs con su tipo, ticket, rama y PR.
+Cada panel muestra el avance de las tareas de la rama (`.scratch/tasks/`), y el pizarrón de la oficina lleva una nota por tarea, hasta 15: verde si está hecha, amarilla si falta. Al hacer clic salen el modelo con su effort, los tokens de contexto en uso, la lista, la rama y el tiempo de trabajo. El modelo y el contexto son los de la última respuesta, sin contar a los agentes. Caben hasta tres sesiones por fila, según el ancho de la ventana.
 
-![Estadísticas de 7 días con gráficas por día, hora y proyecto, y la lista de los últimos kickoffs, en modo claro](docs/images/dashboard-stats.png)
+Abajo van las estadísticas de hoy, 7 o 30 días:
 
-En pantallas anchas, las sesiones y las estadísticas van lado a lado:
+![Estadísticas de 7 días con gráficas por día, hora y proyecto, en modo claro](docs/images/dashboard-stats.png)
 
-![Vista ancha: a la izquierda cuatro sesiones con su oficina, a la derecha las estadísticas de 7 días y abajo los últimos kickoffs](docs/images/dashboard-wide.png)
+Así se ve todo en una pantalla ancha:
+
+![Vista ancha: arriba cuatro sesiones con su oficina, tres por fila, y abajo las estadísticas de 7 días](docs/images/dashboard-wide.png)
 
 El costo es el estimado de Claude Code, que lo guarda, igual que las líneas, al cerrar cada sesión. El tema es Everforest, con un botón arriba a la derecha para cambiar entre claro y oscuro; al inicio sigue al sistema. La ventana de cada oficina muestra el sol en modo claro y la luna en modo oscuro.
 

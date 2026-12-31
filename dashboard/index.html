@@ -36,7 +36,6 @@ h1, h2, h3 { font-size: 1em; overflow-wrap: anywhere; }
 h1 { font-size: 1.75rem; line-height: 1.3; }
 ul { list-style: none; padding: 0; }
 button, select { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-a { color: inherit; text-underline-offset: .2em; }
 .soft { color: var(--ink-soft); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 :focus-visible { outline: 2px solid var(--data); outline-offset: 2px; }
@@ -50,8 +49,13 @@ a { color: inherit; text-underline-offset: .2em; }
 .box { position: relative; border: 1px solid var(--line); padding: 1.25rem 2ch 1rem; margin-top: 1.5rem; }
 .box > h2, .box > h3 { position: absolute; top: -.8em; left: 1ch; max-width: calc(100% - 2ch); padding: 0 1ch; background: var(--page); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-#desks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr)); align-items: start; gap: 1.25rem 2ch; }
-.desk { container-type: inline-size; margin-top: .25rem; padding: 0 0 .75rem; }
+#room { --columns: 1; container-type: inline-size; }
+#desks { display: flex; flex-wrap: wrap; justify-content: center; align-items: start; gap: 1.25rem 2ch; max-width: calc(120rem + 4ch); margin: 0 auto; }
+#empty { padding: 3rem 0; text-align: center; text-wrap: balance; }
+.desk { container-type: inline-size; width: min(40rem, (100% - (var(--columns) - 1) * 2ch) / var(--columns)); margin-top: .25rem; padding: 0 0 .75rem; }
+/* Each column needs some 36rem for its office to be drawn whole at full size. */
+@container (width >= 73.75rem) { .desk { --columns: 2; } }
+@container (width >= 111.25rem) { .desk { --columns: 3; } }
 .heading { position: absolute; z-index: 1; top: -.8em; left: 1ch; right: 1ch; display: flex; justify-content: space-between; gap: 1ch; white-space: nowrap; pointer-events: none; }
 .heading > * { padding: 0 1ch; background: var(--page); }
 .heading h3 { overflow: hidden; text-overflow: ellipsis; }
@@ -70,9 +74,9 @@ a { color: inherit; text-underline-offset: .2em; }
 .scene { --px: 4px; position: relative; overflow: hidden; height: calc(46 * var(--px)); border-bottom: 1px solid var(--line); background-repeat: no-repeat, repeat-x; background-position: center top; background-size: calc(160 * var(--px)) 100%, calc(16 * var(--px)) 100%; image-rendering: pixelated; }
 .desk canvas { display: block; width: calc(40 * var(--px)); height: calc(38 * var(--px)); margin: 0 auto; position: relative; top: calc(7 * var(--px)); image-rendering: pixelated; }
 .desk .crew { position: absolute; top: 0; left: calc(50% - 80 * var(--px)); width: calc(160 * var(--px)); height: calc(46 * var(--px)); }
-/* The four agents take the middle 120 of the 160 pixels: they must fit at every size. */
-@container (width < 480px) { .scene { --px: 3px; } }
-@container (width < 360px) { .scene { --px: 2px; } }
+/* The furniture takes the middle 144 of the 160 pixels: it must fit in the panel. */
+@container (width < 576px) { .scene { --px: 3px; } }
+@container (width < 432px) { .scene { --px: 2px; } }
 .plate { padding: .75rem 1.5ch 0; }
 .plate p { overflow-wrap: anywhere; }
 .meter span { white-space: nowrap; }
@@ -84,9 +88,6 @@ a { color: inherit; text-underline-offset: .2em; }
 .more li::before { content: "[ ] "; }
 .more li.done::before { content: "[x] "; }
 
-@media (min-width: 110rem) {
-  #overview { display: grid; grid-template-columns: 3fr 2fr; gap: 2ch; }
-}
 fieldset { border: 0; padding: 0; display: flex; gap: 1ch; }
 fieldset label { position: relative; }
 fieldset input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
@@ -120,21 +121,6 @@ table { border-collapse: collapse; }
 caption { text-align: left; font-weight: 700; }
 td, th { text-align: left; font-weight: 400; padding: 0 3ch 0 0; }
 
-.order { display: grid; grid-template-columns: 10ch minmax(0, 1fr) 16ch 12ch 10ch 12ch auto; gap: 0 2ch; align-items: baseline; padding: .3rem 0; }
-.order + .order { border-top: 1px dashed var(--grid); }
-.order h3 { font-weight: 700; }
-.order > * { min-width: 0; overflow-wrap: anywhere; }
-.type::before { content: "■ "; color: var(--ink-soft); }
-[data-type="feature"] .type::before { color: var(--data); }
-[data-type="bugfix"] .type::before { color: var(--bugfix); }
-[data-type="hotfix"] .type::before { color: var(--alert); }
-.order button { padding: .2rem 0; white-space: nowrap; }
-.order button:hover { text-decoration: underline; }
-@media (max-width: 60rem) {
-  .order { display: flex; flex-wrap: wrap; }
-  .order .what { flex: 1 0 100%; order: -1; }
-}
-
 #theme { float: right; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .5rem 1.5ch; margin-left: 2ch; }
 #theme select, #theme button { min-height: 2.25rem; padding: 0 1.25ch; border: 1px solid var(--line); }
 #theme select { margin-left: .5ch; }
@@ -156,37 +142,29 @@ td, th { text-align: left; font-weight: 400; padding: 0 3ch 0 0; }
     <p id="counts" class="soft"></p>
     <p id="offline" role="alert" hidden>The server stopped responding. Open a new Claude Code session to start it again.</p>
   </header>
-  <div id="overview">
-    <section id="room" class="box" aria-labelledby="room-title">
-      <h2 id="room-title">sessions</h2>
-      <ul id="desks"></ul>
-    </section>
-    <section id="stats" class="box" aria-labelledby="stats-title">
-      <h2 id="stats-title">stats</h2>
-      <fieldset>
-        <legend class="sr">Period</legend>
-        <label><input type="radio" name="range" value="1"><span>today</span></label>
-        <label><input type="radio" name="range" value="7" checked><span>7 days</span></label>
-        <label><input type="radio" name="range" value="30"><span>30 days</span></label>
-      </fieldset>
-      <div id="tiles"></div>
-      <div id="charts"></div>
-      <details id="tables"><summary>[+] view data as tables</summary><div></div></details>
-    </section>
-  </div>
-  <section id="kickoffs" class="box">
-    <h2>latest kickoffs</h2>
-    <p id="order-counts" class="soft"></p>
-    <ul id="board"></ul>
+  <section id="room" class="box" aria-labelledby="room-title">
+    <h2 id="room-title">sessions</h2>
+    <ul id="desks"></ul>
+  </section>
+  <section id="stats" class="box" aria-labelledby="stats-title">
+    <h2 id="stats-title">stats</h2>
+    <fieldset>
+      <legend class="sr">Period</legend>
+      <label><input type="radio" name="range" value="1"><span>today</span></label>
+      <label><input type="radio" name="range" value="7" checked><span>7 days</span></label>
+      <label><input type="radio" name="range" value="30"><span>30 days</span></label>
+    </fieldset>
+    <div id="tiles"></div>
+    <div id="charts"></div>
+    <details id="tables"><summary>[+] view data as tables</summary><div></div></details>
   </section>
 </main>
 <div id="tip" hidden></div>
 <script>
 const URGENCY = ["needs-you", "your-turn", "working", "unknown"];
-const TYPES = { feature: "Feature", bugfix: "Bugfix", hotfix: "Hotfix" };
 const $ = (id) => document.getElementById(id);
 const desks = new Map();
-let state = { sessions: [], kickoffs: [], stats: {} };
+let state = { sessions: [], stats: {} };
 
 function el(tag, className, ...children) {
   const node = document.createElement(tag);
@@ -453,7 +431,7 @@ function paintScene(parts) {
     if (seed & 2) shelf(px, 27, seed >>> 3); else cabinet(px, 27);
     skyWindow(px, sky);
     whiteboard(px, 100, tasks);
-    left(px, 3); right(px, 147);
+    left(px, 8); right(px, 142);
   });
   parts.scene.style.backgroundImage = `${furniture}, ${room}`;
 }
@@ -502,6 +480,8 @@ function updateDesk(parts, session) {
   parts.team.hidden = !session.agents.length;
   setText(parts.team, `+${session.agents.length} ${session.agents.length === 1 ? "agent" : "agents"} helping`);
   const more = [];
+  if (session.model) more.push(el("p", "", `Model: ${[session.model.replace("claude-", ""), session.effort].filter(Boolean).join(" / ")}`));
+  if (session.context) more.push(el("p", "", `Context: ${session.context < 1000 ? session.context : `${Math.round(session.context / 1000)}k`} tokens`));
   if (session.agents.length) more.push(el("p", "", "Agents:"), ...session.agents.map(({ task }) => el("p", "", `> ${task}`)));
   if (session.tasks.length) more.push(el("ul", "", ...session.tasks.map((task) => el("li", task.done ? "done" : "", task.name, el("span", "sr", task.done ? ", done" : ", pending")))));
   if (session.lastAction) more.push(el("p", "", `Last action: ${session.lastAction}`));
@@ -528,7 +508,7 @@ function renderRoom() {
   if ($("desks").dataset.order !== order) {
     $("desks").dataset.order = order;
     $("desks").replaceChildren(...sessions.map((session) => desks.get(session.id).node));
-    if (!sessions.length) $("desks").append(Object.assign(el("li", "", "No open sessions. Run claude in a project and it will show up here."), { id: "empty" }));
+    if (!sessions.length) $("desks").append(Object.assign(el("li", "soft", "No open sessions. Start Claude Code to see your sessions here."), { id: "empty" }));
   }
 }
 
@@ -551,7 +531,6 @@ function projectText({ project, since }) {
 
 function renderTimes() {
   for (const parts of desks.values()) setText(parts.project, projectText(parts.session));
-  for (const node of document.querySelectorAll("[data-ago]")) setText(node, ago(node.dataset.ago));
 }
 
 /* Stats */
@@ -651,45 +630,6 @@ function renderStats() {
   );
 }
 
-/* Kickoffs */
-function order(kickoff) {
-  const node = el("li", "order");
-  node.dataset.type = kickoff.type || "";
-  const time = el("span", "soft", ago(kickoff.at));
-  time.dataset.ago = kickoff.at;
-  const what = el("div", "what", el("h3", "", kickoff.title || kickoff.summary || "Kickoff without a description"));
-  const tasks = kickoff.tasks.length ? `${kickoff.tasks.filter((task) => task.done).length}/${kickoff.tasks.length} tasks` : "";
-  const context = [kickoff.branch, tasks].filter(Boolean).join(", ");
-  if (context) what.append(el("p", "soft", context));
-  const pr = el("span");
-  if (kickoff.pr?.url?.startsWith("https://")) {
-    const link = el("a", "", `PR ${kickoff.pr.number}`);
-    Object.assign(link, { href: kickoff.pr.url, target: "_blank", rel: "noreferrer" });
-    pr.append(link);
-  }
-  node.append(el("span", "type", (TYPES[kickoff.type] || "No type").toLowerCase()), what, el("span", "", kickoff.project), el("span", "", kickoff.ticket || ""), pr, time);
-  if (!kickoff.resume) return node;
-  const button = el("button", "", "[copy resume]");
-  button.type = "button";
-  button.onclick = async () => {
-    await navigator.clipboard.writeText(kickoff.resume);
-    button.textContent = "[copied]";
-    setTimeout(() => { button.textContent = "[copy resume]"; }, 2000);
-  };
-  node.append(button);
-  return node;
-}
-
-function renderOrders() {
-  const key = JSON.stringify(state.kickoffs);
-  if ($("board").dataset.key === key) return;
-  $("board").dataset.key = key;
-  $("board").replaceChildren(...state.kickoffs.map(order));
-  const groups = Map.groupBy(state.kickoffs, (kickoff) => TYPES[kickoff.type] || "No type");
-  $("order-counts").textContent = [...groups].map(([type, list]) => `${type}: ${list.length}`).join(", ")
-    || "No kickoffs yet. Start one with /kickoff.";
-}
-
 const systemDark = matchMedia("(prefers-color-scheme: dark)");
 const systemMode = () => (systemDark.matches ? "dark" : "light");
 const currentMode = () => localStorage.getItem("mode") || systemMode();
@@ -717,7 +657,6 @@ events.onmessage = (event) => {
   renderRoom();
   renderHeadline();
   renderStats();
-  renderOrders();
   renderTimes();
 };
 function setOffline(offline) {
