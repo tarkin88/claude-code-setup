@@ -49,7 +49,7 @@ Jira (opcional) usa el servidor MCP de Atlassian.
 
 ## Flujo de trabajo: `/flow`
 
-![Flujo de desarrollo: arranque, desarrollo, cierre y PR, y release, con el comando que cubre cada parte](docs/images/flujo-general.svg)
+![Flujo de desarrollo: arranque, desarrollo, cierre y PR, y release, con el comando que cubre cada parte](docs/images/workflow.es.svg)
 
 `/flow` cubre las fases 1 a 3, pregunta antes de pasar a la siguiente y puede retomar una tarea a medias:
 
@@ -60,7 +60,7 @@ Jira (opcional) usa el servidor MCP de Atlassian.
 /flow merged                  # el PR ya tiene merge: actualiza el ticket, borra el worktree y revisa la documentación y las notas de memoria
 ```
 
-El detalle de cada fase y sus diagramas están en **[docs/flow.md](docs/flow.md)**.
+El detalle de cada fase y sus diagramas están en **[docs/flow.es.md](docs/flow.es.md)**.
 
 ## Requisitos
 
@@ -162,17 +162,17 @@ cd ~/.claude && python3 -m unittest discover tests
 
 ## Dashboard de sesiones
 
-![Cuatro sesiones en paneles con su oficina en pixel art: una espera una respuesta, otra está en tu turno, con los detalles abiertos, y dos trabajan; tres tienen agentes que ayudan](docs/images/dashboard-sessions.png)
+![Cuatro sesiones en paneles con su oficina en pixel art: una espera una respuesta, con su lista de tareas abierta, otra está en tu turno y dos trabajan; tres tienen agentes que ayudan](docs/images/dashboard-sessions.png)
 
 Una página local en `http://127.0.0.1:4747` con tus sesiones abiertas, qué necesita cada una y tus estadísticas de uso. Arranca sola con Claude Code.
 
-Los estados, los temas y cómo detenerla están en **[docs/dashboard.md](docs/dashboard.md)**.
+Los estados, los temas y cómo detenerla están en **[docs/dashboard.es.md](docs/dashboard.es.md)**.
 
 ## Línea de estado
 
 ![Línea de estado: directorio, rama, modelo, esfuerzo, contexto, uso de 5 h y duración, y una segunda línea con el avance de las tareas](docs/images/statusline.png)
 
-Qué significa cada parte y cómo quitarla está en **[docs/statusline.md](docs/statusline.md)**.
+Qué significa cada parte y cómo quitarla está en **[docs/statusline.es.md](docs/statusline.es.md)**.
 
 ## Licencia
 

@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 765" width="1000" height="765" role="img" aria-labelledby="t d" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">Development workflow</title>
+<desc id="d">From idea to production, and the command that covers each part. /flow chains phases 1 to 3</desc>
+<defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6675"/></marker></defs>
+<rect x=".5" y=".5" width="999" height="764" rx="14" fill="#fff" stroke="#dfe3e8"/>
+<text x="30" y="42" font-size="22" font-weight="700" fill="#1f2933" text-anchor="start">Development workflow</text>
+<text x="30" y="66" font-size="14" font-weight="400" fill="#5b6675" text-anchor="start">From idea to production, and the command that covers each part. /flow chains phases 1 to 3</text>
+<rect x="740" y="28" width="16" height="16" rx="4" fill="#eaf2ff" stroke="#2f6fd6" stroke-width="1.5"/>
+<text x="763" y="41" font-size="14" font-weight="400" fill="#1f2933" text-anchor="start">Claude</text>
+<rect x="840" y="28" width="16" height="16" rx="4" fill="#fff4dc" stroke="#c27c0e" stroke-width="1.5"/>
+<text x="863" y="41" font-size="14" font-weight="400" fill="#1f2933" text-anchor="start">You</text>
+<rect x="20" y="90" width="960" height="140" rx="12" fill="#f8f9fb" stroke="#dfe3e8"/>
+<text x="156" y="115" font-size="15" font-weight="700" fill="#1f2933" text-anchor="start">1. Start: /kickoff</text>
+<rect x="20" y="262" width="960" height="140" rx="12" fill="#f8f9fb" stroke="#dfe3e8"/>
+<text x="156" y="287" font-size="15" font-weight="700" fill="#1f2933" text-anchor="start">2. Development</text>
+<rect x="20" y="434" width="960" height="140" rx="12" fill="#f8f9fb" stroke="#dfe3e8"/>
+<text x="156" y="459" font-size="15" font-weight="700" fill="#1f2933" text-anchor="start">3. Wrap-up and PR</text>
+<rect x="20" y="606" width="960" height="140" rx="12" fill="#f8f9fb" stroke="#dfe3e8"/>
+<text x="156" y="631" font-size="15" font-weight="700" fill="#1f2933" text-anchor="start">4. Release</text>
+<rect x="40" y="132" width="200" height="80" rx="9" fill="#fff4dc" stroke="#c27c0e" stroke-width="1.5"/>
+<text x="140.0" y="159.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Task</text>
+<text x="140.0" y="178.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">type, description,</text>
+<text x="140.0" y="196.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">base branch and worktree</text>
+<polyline points="243,172 277,172" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<rect x="280" y="132" width="200" height="80" rx="9" fill="#eaf2ff" stroke="#2f6fd6" stroke-width="1.5"/>
+<text x="380.0" y="159.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Plan</text>
+<text x="380.0" y="178.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">questions; if medium or</text>
+<text x="380.0" y="196.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">large, another agent refutes</text>
+<polyline points="483,172 517,172" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<rect x="520" y="132" width="200" height="80" rx="9" fill="#eaf2ff" stroke="#2f6fd6" stroke-width="1.5"/>
+<text x="620.0" y="159.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Jira ticket</text>
+<text x="620.0" y="178.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">with testable</text>
+<text x="620.0" y="196.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">criteria</text>
+<polyline points="723,172 757,172" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<rect x="760" y="132" width="200" height="80" rx="9" fill="#eaf2ff" stroke="#2f6fd6" stroke-width="1.5"/>
+<text x="860.0" y="159.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Branch</text>
+<text x="860.0" y="178.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">from dev or main,</text>
+<text x="860.0" y="196.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">with optional worktree</text>
+<polyline points="860,215 860,246 140,246 140,301" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<rect x="40" y="304" width="200" height="80" rx="9" fill="#eaf2ff" stroke="#2f6fd6" stroke-width="1.5"/>
+<text x="140.0" y="331.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Implementation</text>
+<text x="140.0" y="350.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">with TDD, following</text>
+<text x="140.0" y="368.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">the agreed plan</text>
+<polyline points="243,344 277,344" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<rect x="280" y="304" width="200" height="80" rx="9" fill="#eaf2ff" stroke="#2f6fd6" stroke-width="1.5"/>
+<text x="380.0" y="331.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Lint and tests</text>
+<text x="380.0" y="350.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">those relevant</text>
+<text x="380.0" y="368.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">to the change</text>
+<polyline points="483,344 517,344" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<rect x="520" y="304" width="200" height="80" rx="9" fill="#eaf2ff" stroke="#2f6fd6" stroke-width="1.5"/>
+<text x="620.0" y="331.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">/review</text>
+<text x="620.0" y="350.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">several agents</text>
+<text x="620.0" y="368.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">in parallel</text>
+<polyline points="723,344 757,344" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<rect x="760" y="304" width="200" height="80" rx="9" fill="#fff4dc" stroke="#c27c0e" stroke-width="1.5"/>
+<text x="860.0" y="331.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Fixes</text>
+<text x="860.0" y="350.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">you choose which</text>
+<text x="860.0" y="368.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">findings to fix</text>
+<polyline points="860,387 860,418 140,418 140,473" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<rect x="40" y="476" width="200" height="80" rx="9" fill="#eaf2ff" stroke="#2f6fd6" stroke-width="1.5"/>
+<text x="140.0" y="503.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">/finish</text>
+<text x="140.0" y="522.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">full suite, docs</text>
+<text x="140.0" y="540.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">and ticket resolved</text>
+<polyline points="243,516 277,516" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<rect x="280" y="476" width="200" height="80" rx="9" fill="#fff4dc" stroke="#c27c0e" stroke-width="1.5"/>
+<text x="380.0" y="503.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">Commit and push</text>
+<text x="380.0" y="522.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">always done</text>
+<text x="380.0" y="540.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">by you</text>
+<polyline points="483,516 517,516" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<rect x="520" y="476" width="200" height="80" rx="9" fill="#eaf2ff" stroke="#2f6fd6" stroke-width="1.5"/>
+<text x="620.0" y="503.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">/pr-description</text>
+<text x="620.0" y="522.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">PR text,</text>
+<text x="620.0" y="540.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">published by /flow</text>
+<polyline points="723,516 757,516" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<rect x="760" y="476" width="200" height="80" rx="9" fill="#fff4dc" stroke="#c27c0e" stroke-width="1.5"/>
+<text x="860.0" y="503.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">PR merge</text>
+<text x="860.0" y="522.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">to dev or main; /flow moves</text>
+<text x="860.0" y="540.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">ticket, cleans up and checks</text>
+<polyline points="860,559 860,590 140,590 140,645" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<rect x="40" y="648" width="200" height="80" rx="9" fill="#f1f3f5" stroke="#8a94a1" stroke-width="1.5"/>
+<text x="140.0" y="675.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">dev</text>
+<text x="140.0" y="694.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">features and bugfixes</text>
+<text x="140.0" y="712.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">already merged</text>
+<polyline points="243,688 277,688" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<rect x="280" y="648" width="200" height="80" rx="9" fill="#eaf2ff" stroke="#2f6fd6" stroke-width="1.5"/>
+<text x="380.0" y="675.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">/release-description</text>
+<text x="380.0" y="694.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">included PRs, changes</text>
+<text x="380.0" y="712.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">and deployment notes</text>
+<polyline points="483,688 517,688" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<rect x="520" y="648" width="200" height="80" rx="9" fill="#fff4dc" stroke="#c27c0e" stroke-width="1.5"/>
+<text x="620.0" y="675.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">PR dev → main</text>
+<text x="620.0" y="694.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">you review</text>
+<text x="620.0" y="712.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">and merge</text>
+<polyline points="723,688 757,688" fill="none" stroke="#5b6675" stroke-width="1.8" marker-end="url(#m)"/>
+<rect x="760" y="648" width="200" height="80" rx="9" fill="#f1f3f5" stroke="#8a94a1" stroke-width="1.5"/>
+<text x="860.0" y="675.0" font-size="15" font-weight="700" fill="#1f2933" text-anchor="middle">main</text>
+<text x="860.0" y="694.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">released</text>
+<text x="860.0" y="712.0" font-size="13" font-weight="400" fill="#3d4854" text-anchor="middle">version</text>
+</svg>

@@ -4,7 +4,7 @@
 
 My [Claude Code](https://code.claude.com/docs) configuration, versioned so I get the same environment on any machine. The repository is cloned directly into `~/.claude` and includes skills, review subagents, hooks, rules, permissions and plugins.
 
-It is designed for working in Spanish, mostly on Django projects with PostgreSQL: the skills, the rules and the guides in `docs/` are written in Spanish. Claude plans, implements and reviews; **you do the commit, the push and the merge** (the first two are blocked in the permissions).
+It is designed for working in Spanish, mostly on Django projects with PostgreSQL: the skills, the rules and the installer are written in Spanish. Claude plans, implements and reviews; **you do the commit, the push and the merge** (the first two are blocked in the permissions).
 
 **Contents:** [What's included](#whats-included) · [Workflow](#workflow-flow) · [Requirements](#requirements) · [Installation](#installation) · [Customization](#customization) · [Structure](#structure) · [Dashboard](#session-dashboard) · [Status line](#status-line)
 
@@ -49,7 +49,7 @@ Jira (optional) uses the Atlassian MCP server.
 
 ## Workflow: `/flow`
 
-![Development workflow: start, development, wrap-up and PR, and release, with the command that covers each part (in Spanish)](docs/images/flujo-general.svg)
+![Development workflow: start, development, wrap-up and PR, and release, with the command that covers each part](docs/images/workflow.svg)
 
 `/flow` covers phases 1 to 3, asks before moving on to the next one and can resume a half-finished task:
 
@@ -60,7 +60,7 @@ Jira (optional) uses the Atlassian MCP server.
 /flow merged                  # the PR has been merged: updates the ticket, deletes the worktree and checks the documentation and memory notes
 ```
 
-Each phase is described in detail, with diagrams, in **[docs/flow.md](docs/flow.md)** (in Spanish).
+Each phase is described in detail, with diagrams, in **[docs/flow.md](docs/flow.md)**.
 
 ## Requirements
 
@@ -148,7 +148,7 @@ The second is whether you want the [status line](#status-line). It is on by defa
 ├── rules/           # rules by file type
 ├── skills/          # custom skills
 ├── dashboard/       # server and page for the session dashboard
-├── docs/            # guides for /flow, the dashboard and the status line (in Spanish)
+├── docs/            # guides for /flow, the dashboard and the status line
 └── tests/           # tests for the installer, the hooks, the status line and the dashboard
 ```
 
@@ -162,17 +162,17 @@ cd ~/.claude && python3 -m unittest discover tests
 
 ## Session dashboard
 
-![Four sessions in panels with their pixel art offices: one is waiting for an answer, another is on your turn, with its details open, and two are working; three have agents helping](docs/images/dashboard-sessions.png)
+![Four sessions in panels with their pixel art offices: one is waiting for an answer, with its task list open, another is on your turn, and two are working; three have agents helping](docs/images/dashboard-sessions.png)
 
 A local page at `http://127.0.0.1:4747` with your open sessions, what each one needs and your usage statistics. It starts on its own with Claude Code.
 
-The states, the themes and how to stop it are covered in **[docs/dashboard.md](docs/dashboard.md)** (in Spanish).
+The states, the themes and how to stop it are covered in **[docs/dashboard.md](docs/dashboard.md)**.
 
 ## Status line
 
 ![Status line: directory, branch, model, effort, context, 5-hour usage and duration, and a second line with task progress](docs/images/statusline.png)
 
-What each part means and how to remove it is covered in **[docs/statusline.md](docs/statusline.md)** (in Spanish).
+What each part means and how to remove it is covered in **[docs/statusline.md](docs/statusline.md)**.
 
 ## License
 

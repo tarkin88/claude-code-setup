@@ -1,21 +1,23 @@
-# Línea de estado
+# Status line
 
-Muestra al pie de Claude Code el directorio, la rama de git, el modelo y su esfuerzo, el contexto, el uso de 5 h y la duración de la sesión. Es opcional: el [instalador](../README.es.md#2-corre-el-instalador) pregunta si la quieres.
+**English** · [Español](statusline.es.md)
 
-![Línea de estado: directorio, rama, modelo, esfuerzo, contexto, uso de 5 h y duración, y una segunda línea con el avance de las tareas](images/statusline.png)
+Shows the directory, the git branch, the model and its effort, the context, the 5-hour usage and the session duration at the bottom of Claude Code. It is optional: the [installer](../README.md#2-run-the-installer) asks whether you want it.
 
-- Junto a la rama, `*` indica cambios sin commitear y `(W)` que estás en un worktree.
-- Las barras de contexto y de uso de 5 h pasan a amarillo desde 70% y a rojo desde 90%.
-- Los colores salen del tema de tu terminal, así que pueden variar respecto a la imagen.
+![Status line: directory, branch, model, effort, context, 5-hour usage and duration, and a second line with task progress](images/statusline.png)
 
-## Tareas
+- Next to the branch, `*` means there are uncommitted changes and `(W)` that you are in a worktree.
+- The context and 5-hour usage bars turn yellow at 70% and red at 90%.
+- The colors come from your terminal theme, so they may differ from the image.
 
-Si la rama tiene tareas de `/kickoff`, una segunda línea muestra el avance con la última hecha, la actual y la siguiente. Salen de `.scratch/tasks/<rama>.md`, con `/` cambiada por `-`. Así avanza:
+## Tasks
 
-![Línea de tareas en cuatro momentos: al empezar, a la mitad, en la última tarea y al terminar](images/statusline-tasks.png)
+If the branch has `/kickoff` tasks, a second line shows the progress with the last one done, the current one and the next one. They come from `.scratch/tasks/<branch>.md`, with `/` replaced by `-`. This is how it progresses:
 
-## Quitarla o volver a ponerla
+![Task line at four moments: at the start, halfway, on the last task and when finished](images/statusline-tasks.png)
 
-Para quitar la línea de estado o volver a ponerla, corre `~/.claude/install.py`.
+## Removing it or adding it back
 
-[← Volver al README](../README.es.md)
+To remove the status line or add it back, run `~/.claude/install.py`.
+
+[← Back to the README](../README.md)

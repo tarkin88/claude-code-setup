@@ -96,29 +96,28 @@
 body { background: var(--page); color: var(--ink); font: 1rem/1.55 ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; }
 main { padding: 1rem clamp(.75rem, 1.5vw, 2rem); }
 h1, h2, h3 { font-size: 1em; overflow-wrap: anywhere; }
-h1 { font-size: 1.75rem; line-height: 1.3; }
+h1 { font-size: 1.375rem; line-height: 1.3; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 2ch; }
 ul { list-style: none; padding: 0; }
 button, select { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 .soft { color: var(--ink-soft); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 :focus-visible { outline: 2px solid var(--data); outline-offset: 2px; }
-.prompt b { color: var(--ink); }
-.prompt i { display: inline-block; width: 1ch; height: 1.1em; background: var(--ink); vertical-align: text-bottom; animation: blink 1.1s steps(1) infinite; }
-@keyframes blink { 50% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .prompt i { animation: none; } }
-#offline { margin-top: .75rem; padding: .25rem 1ch; background: var(--alert); color: var(--on-alert); }
+#offline { flex-basis: 100%; margin-top: .5rem; padding: .25rem 1ch; background: var(--alert); color: var(--on-alert); }
 .offline #room { opacity: .45; }
 
 .box { position: relative; border: 1px solid var(--line); padding: 1.25rem 2ch 1rem; margin-top: 1.5rem; }
 .box > h2, .box > h3 { position: absolute; top: -.8em; left: 1ch; max-width: calc(100% - 2ch); padding: 0 1ch; background: var(--page); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-#room { --columns: 1; container-type: inline-size; }
-#desks { display: flex; flex-wrap: wrap; justify-content: center; align-items: start; gap: 1.25rem 2ch; max-width: calc(120rem + 4ch); margin: 0 auto; }
+#room { container-type: inline-size; margin-top: 1.25rem; }
+/* Panels take 76.5% of their share, but no less than the office needs to be drawn whole at 4px. */
+#desks { display: grid; grid-auto-rows: 1fr; grid-template-columns: min(61.25rem, max(min(36rem + 2px, 100%), 76.5%)); justify-content: center; gap: 2.25rem 4ch; }
 #empty { padding: 3rem 0; text-align: center; text-wrap: balance; }
-.desk { container-type: inline-size; width: min(40rem, (100% - (var(--columns) - 1) * 2ch) / var(--columns)); margin-top: .25rem; padding: 0 0 .75rem; }
-/* Each column needs some 36rem for its office to be drawn whole at full size. */
-@container (width >= 73.75rem) { .desk { --columns: 2; } }
-@container (width >= 111.25rem) { .desk { --columns: 3; } }
+.desk { container-type: inline-size; display: flex; flex-direction: column; margin-top: .25rem; padding: 0 0 .75rem; }
+@container (width >= 75rem) {
+  #desks:has(> :nth-child(2)) { grid-template-columns: repeat(2, min(61.25rem, max(min(36rem + 2px, 50% - 2ch), 38.25%))); }
+  .desk:last-child:nth-child(odd):not(:only-child) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 2ch); }
+}
 .heading { position: absolute; z-index: 1; top: -.8em; left: 1ch; right: 1ch; display: flex; justify-content: space-between; gap: 1ch; white-space: nowrap; pointer-events: none; }
 .heading > * { padding: 0 1ch; background: var(--page); }
 .heading h3 { overflow: hidden; text-overflow: ellipsis; }
@@ -135,23 +134,35 @@ button, select { font: inherit; color: inherit; background: none; border: 0; cur
 [data-state="needs-you"] .badge::before { content: "! "; }
 .desk summary { cursor: pointer; list-style: none; }
 .desk summary::-webkit-details-marker { display: none; }
-.scene { --px: 4px; position: relative; overflow: hidden; height: calc(46 * var(--px)); border-bottom: 1px solid var(--line); background-repeat: no-repeat, repeat-x; background-position: center top; background-size: calc(160 * var(--px)) 100%, calc(16 * var(--px)) 100%; image-rendering: pixelated; }
+.desk summary::before { content: "[+] "; color: var(--ink-soft); }
+.desk [open] > summary::before { content: "[-] "; }
+.scene { --px: 4px; flex: none; position: relative; overflow: hidden; height: calc(46 * var(--px)); border-bottom: 1px solid var(--line); background-repeat: no-repeat, repeat-x; background-position: center top; background-size: calc(160 * var(--px)) 100%, calc(16 * var(--px)) 100%; image-rendering: pixelated; }
 .desk canvas { display: block; width: calc(40 * var(--px)); height: calc(38 * var(--px)); margin: 0 auto; position: relative; top: calc(7 * var(--px)); image-rendering: pixelated; }
 .desk .crew { position: absolute; top: 0; left: calc(50% - 80 * var(--px)); width: calc(160 * var(--px)); height: calc(46 * var(--px)); }
 /* The furniture takes the middle 144 of the 160 pixels: it must fit in the panel. */
+@container (width >= 720px) { .scene { --px: 5px; } }
+@container (width >= 864px) { .scene { --px: 6px; } }
 @container (width < 576px) { .scene { --px: 3px; } }
 @container (width < 432px) { .scene { --px: 2px; } }
-.plate { padding: .75rem 1.5ch 0; }
+.plate { flex: 1; display: flex; flex-direction: column; padding: .75rem 1.5ch 0; }
 .plate p { overflow-wrap: anywhere; }
 .meter span { white-space: nowrap; }
 .now { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.toggle::after { content: "[+] details"; }
-[open] .toggle::after { content: "[-] details"; }
-.toggle { color: var(--ink-soft); }
-.more { margin: .75rem 1.5ch 0; padding-top: .75rem; border-top: 1px dashed var(--line); overflow-wrap: anywhere; }
-.more li::before { content: "[ ] "; }
-.more li.done::before { content: "[x] "; }
+[data-state="needs-you"] .now { -webkit-line-clamp: none; }
+.more { flex: 1 0 auto; margin: .75rem 0; padding: .75rem 0; border: dashed var(--line); border-width: 1px 0; columns: 2 24rem; column-gap: 3ch; overflow-wrap: anywhere; }
+.more > * { break-inside: avoid; }
+.tasks ul { max-height: 12.4rem; overflow-y: auto; }
+.tasks li { overflow-wrap: anywhere; }
+.tasks li::before { content: "[ ] "; }
+.tasks li.done::before { content: "[x] "; }
 
+#stats { margin-top: 1.5rem; }
+#stats > summary { cursor: pointer; list-style: none; color: var(--ink-soft); }
+#stats > summary::-webkit-details-marker { display: none; }
+#stats > summary::before { content: "[+] "; }
+#stats[open] > summary::before { content: "[-] "; }
+#stats h2 { display: inline; color: var(--ink); }
+#stats fieldset { margin-top: .75rem; }
 fieldset { border: 0; padding: 0; display: flex; gap: 1ch; }
 fieldset label { position: relative; }
 fieldset input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
@@ -185,33 +196,32 @@ table { border-collapse: collapse; }
 caption { text-align: left; font-weight: 700; }
 td, th { text-align: left; font-weight: 400; padding: 0 3ch 0 0; }
 
-#theme { float: right; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .5rem 1.5ch; margin-left: 2ch; }
+#theme { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5ch; margin-left: auto; }
 #theme select, #theme button { min-height: 2.25rem; padding: 0 1.25ch; border: 1px solid var(--line); }
 #theme select { margin-left: .5ch; }
 #theme button:hover, #theme select:hover { background: var(--track); }
 @media (max-width: 40rem) {
-  #theme { float: none; justify-content: flex-start; margin: 0 0 .75rem; }
+  #theme { margin-left: 0; }
 }
 </style>
 </head>
 <body>
 <main>
   <header>
+    <h1 id="headline" role="status">Opening the office</h1>
+    <p id="counts" class="soft"></p>
     <div id="theme">
       <label>theme <select><option value="everforest">Everforest</option><option value="rose-pine">Rosé Pine</option><option value="monokai-pro">Monokai Pro</option><option value="catppuccin">Catppuccin</option></select></label>
       <button id="mode" type="button"></button>
     </div>
-    <p class="prompt soft" aria-hidden="true">~/.claude <b>❯</b> dashboard --watch <i></i></p>
-    <h1 id="headline" role="status">Opening the office</h1>
-    <p id="counts" class="soft"></p>
     <p id="offline" role="alert" hidden>The server stopped responding. Open a new Claude Code session to start it again.</p>
   </header>
-  <section id="room" class="box" aria-labelledby="room-title">
-    <h2 id="room-title">sessions</h2>
+  <section id="room" aria-labelledby="room-title">
+    <h2 id="room-title" class="sr">sessions</h2>
     <ul id="desks"></ul>
   </section>
-  <section id="stats" class="box" aria-labelledby="stats-title">
-    <h2 id="stats-title">stats</h2>
+  <details id="stats">
+    <summary><h2>stats</h2> <span id="today"></span></summary>
     <fieldset>
       <legend class="sr">Period</legend>
       <label><input type="radio" name="range" value="1" checked><span>today</span></label>
@@ -221,7 +231,7 @@ td, th { text-align: left; font-weight: 400; padding: 0 3ch 0 0; }
     <div id="tiles"></div>
     <div id="charts"></div>
     <details id="tables"><summary>[+] view data as tables</summary><div></div></details>
-  </section>
+  </details>
 </main>
 <div id="tip" hidden></div>
 <script>
@@ -503,14 +513,16 @@ function paintScene(parts) {
 /* Desks */
 function createDesk() {
   const parts = {
-    node: el("li", "desk box"), scene: el("div", "scene"), canvas: Object.assign(el("canvas"), { width: 40, height: 38 }), crew: Object.assign(el("canvas", "crew"), { width: 160, height: 46 }), team: el("p", "soft"), name: el("h3"), project: el("p", "soft"),
+    node: el("li", "desk box"), scene: el("div", "scene"), canvas: Object.assign(el("canvas"), { width: 40, height: 38 }), crew: Object.assign(el("canvas", "crew"), { width: 160, height: 46 }), name: el("h3"), project: el("p", "soft"),
     badge: el("p", "badge"), bar: el("span"), progress: el("span"), now: el("p", "now"), more: el("div", "more"),
+    tasks: el("details", "tasks"), list: el("ul"), noTasks: el("p", "soft", "no task list"),
   };
   parts.scene.setAttribute("aria-hidden", "true");
   parts.scene.append(parts.crew, parts.canvas);
   parts.bar.setAttribute("aria-hidden", "true");
-  const plate = el("div", "plate", parts.project, el("p", "meter", parts.bar, parts.progress), parts.team, parts.now, el("p", "toggle"));
-  parts.node.append(el("div", "heading", parts.name, parts.badge), el("details", "", el("summary", "", parts.scene, plate), parts.more));
+  parts.list.tabIndex = 0;
+  parts.tasks.append(el("summary", "meter", parts.bar, parts.progress), parts.list);
+  parts.node.append(el("div", "heading", parts.name, parts.badge), parts.scene, el("div", "plate", parts.project, parts.now, parts.more, parts.tasks, parts.noTasks));
   return parts;
 }
 
@@ -537,18 +549,19 @@ function updateDesk(parts, session) {
   setText(parts.badge, session.badge.replace("-", " "));
   setText(parts.name, session.name || "Unnamed session");
   const done = session.tasks.filter((task) => task.done).length;
-  parts.bar.hidden = !session.tasks.length;
-  setText(parts.bar, session.tasks.length ? meter(done, session.tasks.length) : "");
-  setText(parts.progress, session.tasks.length ? `${done}/${session.tasks.length} tasks` : "no task list");
+  parts.tasks.hidden = !session.tasks.length;
+  parts.noTasks.hidden = !parts.tasks.hidden;
+  if (session.tasks.length) {
+    setText(parts.bar, meter(done, session.tasks.length));
+    setText(parts.progress, `${done}/${session.tasks.length} tasks`);
+  }
   setText(parts.now, currentLine(session));
-  parts.team.hidden = !session.agents.length;
-  setText(parts.team, `+${session.agents.length} ${session.agents.length === 1 ? "agent" : "agents"} helping`);
   const more = [];
   if (session.model) more.push(el("p", "", `Model: ${[session.model.replace("claude-", ""), session.effort].filter(Boolean).join(" / ")}`));
   if (session.context) more.push(el("p", "", `Context: ${session.context < 1000 ? session.context : `${Math.round(session.context / 1000)}k`} tokens`));
-  if (session.agents.length) more.push(el("p", "", "Agents:"), ...session.agents.map(({ task }) => el("p", "", `> ${task}`)));
-  if (session.tasks.length) more.push(el("ul", "", ...session.tasks.map((task) => el("li", task.done ? "done" : "", task.name, el("span", "sr", task.done ? ", done" : ", pending")))));
-  if (session.lastAction) more.push(el("p", "", `Last action: ${session.lastAction}`));
+  if (session.agents.length) more.push(el("div", "", `${session.agents.length} ${session.agents.length === 1 ? "agent" : "agents"} helping:`, ...session.agents.map(({ task }) => el("p", "", `> ${task}`))));
+  // While it waits for the user, the line above already shows the last action.
+  if (session.lastAction && session.state !== "needs-you") more.push(el("p", "", `Last action: ${session.lastAction}`));
   if (session.branch) more.push(el("p", "", `Branch: ${session.branch}`));
   more.push(el("p", "", `Work time: ${duration(session.workMs)}`));
   parts.more.replaceChildren(...more);
@@ -557,6 +570,7 @@ function updateDesk(parts, session) {
   const tasksKey = JSON.stringify(session.tasks);
   if (parts.tasksKey !== tasksKey) {
     parts.tasksKey = tasksKey;
+    parts.list.replaceChildren(...session.tasks.map((task) => el("li", task.done ? "done" : "", task.name, el("span", "sr", task.done ? ", done" : ", pending"))));
     paintScene(parts);
   }
 }
@@ -585,7 +599,7 @@ function renderHeadline() {
       : idle ? "It's your turn"
       : unknown ? "Some sessions are in an unknown state"
       : working ? "All running without you" : "The office is empty");
-  setText($("counts"), state.sessions.length ? `${working} working, ${idle} on your turn, ${waiting} waiting for you${unknown ? `, ${unknown} unknown` : ""}` : "");
+  setText($("counts"), state.sessions.length ? `${working} working, ${idle} on your turn${unknown ? `, ${unknown} unknown` : ""}` : "");
   document.title = `${waiting ? `(${waiting}) ` : ""}Claude Office`;
 }
 
@@ -653,6 +667,11 @@ function table(title, rows) {
     return el("tr", "", head, el("td", "", value));
   }));
   return el("table", "", el("caption", "", title), body);
+}
+
+function renderToday() {
+  const today = state.stats[1];
+  if (today) setText($("today"), `· today: ${number(today.sessions)} ${today.sessions === 1 ? "session" : "sessions"} · ${duration(today.ms)} · US$${today.cost.toFixed(2)} · +${number(today.added)} −${number(today.removed)}`);
 }
 
 function renderStats() {
@@ -728,6 +747,7 @@ events.onmessage = (event) => {
   state = JSON.parse(event.data);
   renderRoom();
   renderHeadline();
+  renderToday();
   renderStats();
   renderTimes();
 };

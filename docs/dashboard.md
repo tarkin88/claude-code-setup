@@ -1,78 +1,80 @@
-# Dashboard de sesiones
+# Session dashboard
 
-Una página local que muestra tus sesiones abiertas de Claude Code y tus estadísticas de uso. Un hook `SessionStart` levanta su servidor al abrir Claude Code, sin abrir el browser: guarda `http://127.0.0.1:4747` como marcador.
+**English** · [Español](dashboard.es.md)
 
-## Sesiones
+A local page that shows your open Claude Code sessions and your usage statistics. A `SessionStart` hook starts its server when you open Claude Code, without opening the browser: bookmark `http://127.0.0.1:4747`.
 
-Tiene aspecto de terminal, y cada sesión abierta es un panel con un personaje en su oficina, primero quien te necesita:
+## Sessions
 
-![Cuatro sesiones en paneles con su oficina en pixel art: una espera una respuesta, otra está en tu turno, con los detalles abiertos, y dos trabajan; tres tienen agentes que ayudan](images/dashboard-sessions.png)
+It looks like a terminal, and each open session is a panel with a character in their office, with whoever needs you first:
 
-### Estados
+![Four sessions in panels with their pixel art offices: one is waiting for an answer, with its task list open, another is on your turn, and two are working; three have agents helping](images/dashboard-sessions.png)
 
-La etiqueta de la esquina superior derecha dice en qué está cada sesión, y el borde del panel lleva su color:
+### States
 
-| Etiqueta | Color | Qué significa |
-|----------|-------|---------------|
-| `! permission` | Rojo | Espera que apruebes una acción. |
-| `! question` | Amarillo | Espera que respondas una pregunta. |
-| `● your turn` | Verde | Terminó y espera tu siguiente mensaje. |
-| `● background` | Morado | Terminó, pero dejó comandos corriendo. |
-| `● working` | Azul verdoso | Sigue en marcha. |
-| `? unknown` | Gris | Claude Code escribió un estado que el dashboard no conoce. |
+The label in the top right corner says what each session is doing, and the panel border takes its color:
 
-Si espera por otro motivo, dice `! needs you` en rojo. El título de la pestaña cuenta las sesiones que esperan un permiso o una respuesta.
+| Label | Color | What it means |
+|-------|-------|---------------|
+| `! permission` | Red | Waiting for you to approve an action. |
+| `! question` | Yellow | Waiting for you to answer a question. |
+| `● your turn` | Green | Finished and waiting for your next message. |
+| `● background` | Purple | Finished, but left commands running. |
+| `● working` | Teal | Still going. |
+| `? unknown` | Gray | Claude Code wrote a state the dashboard doesn't know. |
 
-### Agentes
+If it is waiting for another reason, it says `! needs you` in red. The tab title counts the sessions waiting for a permission or an answer.
 
-Si la sesión tiene agentes trabajando, salen detrás del personaje principal, que es quien los coordina:
+### Agents
 
-1. El primero hace una lluvia de ideas en su propio pizarrón.
-2. El segundo está frente al pizarrón de las tareas.
-3. El tercero discute las ideas con el primero.
-4. El cuarto trabaja en un escritorio al fondo.
+If the session has agents working, they appear behind the main character, who coordinates them:
 
-Del quinto en adelante no se dibujan, pero el panel dice cuántos son y, al hacer clic, qué hace cada uno. El orden es el de su id, no el de llegada: cuando uno termina o llega otro, los demás pueden cambiar de lugar. Uno que se corta a medias puede seguir ahí hasta que cierres la sesión.
+1. The first one brainstorms at their own whiteboard.
+2. The second one stands at the task board.
+3. The third one discusses the ideas with the first.
+4. The fourth one works at a desk in the back.
 
-### Tareas y detalles
+From the fifth on they are not drawn, but the panel says how many there are and what each one is doing. They are ordered by id, not by arrival: when one finishes or another arrives, the rest may change places. One that gets cut off midway may stay there until you close the session.
 
-Cada panel muestra el avance de las tareas de la rama (`.scratch/tasks/`), y el pizarrón de la oficina lleva una nota por tarea, hasta 15: verde si está hecha, amarilla si falta.
+### Tasks and details
 
-Al hacer clic en un panel salen el modelo con su effort, los tokens de contexto en uso, los agentes, la lista de tareas, la última acción, la rama y el tiempo de trabajo. El modelo y el contexto son los de la última respuesta, sin contar a los agentes; al compactar, el contexto se oculta hasta la siguiente.
+Each panel shows the progress of the branch's tasks (`.scratch/tasks/`), and the office whiteboard has one note per task, up to 15: green if done, yellow if pending.
 
-## Estadísticas
+Below the office you always see the model and its effort, the context tokens in use, the agents, the last action, the branch and the work time. Only the task list is folded: click the progress bar to open it. While a session waits for you, its last action is the question or permission shown at the top. The model and context are those of the last response, not counting the agents; after compacting, the context is hidden until the next one.
 
-Van debajo de las sesiones. Abren en las de hoy, y se pueden ver las de 7 o 30 días, que agregan la gráfica por día:
+## Statistics
 
-![Estadísticas de 7 días con gráficas por día, hora y proyecto, en modo claro](images/dashboard-stats.png)
+They are below the sessions, folded into one line with today's totals. Click it to see the charts for today, or for the last 7 or 30 days, which add the chart by day:
 
-El costo es el estimado de Claude Code, que lo guarda, igual que las líneas, al cerrar cada sesión.
+![7-day statistics with charts by day, hour and project, in light mode](images/dashboard-stats.png)
 
-## Aspecto
+The cost is Claude Code's estimate, which it saves, like the lines, when each session closes.
 
-Caben hasta tres sesiones por fila, según el ancho de la ventana. Así se ve todo en una pantalla ancha:
+## Appearance
 
-![Vista ancha: arriba cuatro sesiones con su oficina, tres por fila, y abajo las estadísticas de hoy](images/dashboard-wide.png)
+Two sessions fit per row, or one in windows narrower than about 1240 px, and the offices grow with the panel. They are all the same height. A single session gets a wider panel, up to 980 px. This is how everything looks on a wide screen:
 
-Arriba a la derecha se elige el tema:
+![Wide view: four sessions with their offices at the top, two per row, and today's statistics folded into one line below](images/dashboard-wide.png)
 
-- Everforest, el que trae por defecto.
-- Rosé Pine: Dawn en claro y Moon en oscuro.
-- Catppuccin: Latte en claro y Mocha en oscuro.
-- Monokai Pro: versión no oficial, inspirada en [el original](https://monokai.pro/).
+You choose the theme at the top right:
 
-Un botón cambia entre claro y oscuro; al inicio sigue al sistema. La ventana de cada oficina muestra el sol en modo claro y la luna en modo oscuro.
+- Everforest, the default.
+- Rosé Pine: Dawn in light mode and Moon in dark mode.
+- Catppuccin: Latte in light mode and Mocha in dark mode.
+- Monokai Pro: unofficial version, inspired by [the original](https://monokai.pro/).
 
-## Servidor
+A button switches between light and dark; at first it follows the system. Each office window shows the sun in light mode and the moon in dark mode.
 
-Es de solo lectura, no usa dependencias y solo acepta conexiones de tu equipo. Lee archivos internos de Claude Code (`sessions/` y `projects/`), cuyo formato puede cambiar entre versiones.
+## Server
 
-El servidor sigue corriendo al cerrar Claude Code, y las demás sesiones reutilizan el mismo. Para detenerlo, por ejemplo después de actualizar el repositorio (la siguiente sesión levanta la versión nueva):
+It is read-only, has no dependencies and only accepts connections from your machine. It reads internal Claude Code files (`sessions/` and `projects/`), whose format may change between versions.
+
+The server keeps running when you close Claude Code, and other sessions reuse the same one. To stop it, for example after updating the repository (the next session starts the new version):
 
 ```sh
 pkill -f 'server.py --no-open'
 ```
 
-Para levantarlo a mano y abrir el browser, corre `python3 ~/.claude/dashboard/server.py`; acepta otro puerto como argumento si el 4747 está ocupado. Si no quieres que arranque solo, quita su hook de `settings.json`.
+To start it by hand and open the browser, run `python3 ~/.claude/dashboard/server.py`; it accepts another port as an argument if 4747 is taken. If you don't want it to start on its own, remove its hook from `settings.json`.
 
-[← Volver al README](../README.es.md)
+[← Back to the README](../README.md)
