@@ -51,7 +51,7 @@ a { color: inherit; text-underline-offset: .2em; }
 .box > h2, .box > h3 { position: absolute; top: -.8em; left: 1ch; max-width: calc(100% - 2ch); padding: 0 1ch; background: var(--page); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 #desks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr)); align-items: start; gap: 1.25rem 2ch; }
-.desk { margin-top: .25rem; padding: 0 0 .75rem; }
+.desk { container-type: inline-size; margin-top: .25rem; padding: 0 0 .75rem; }
 .heading { position: absolute; z-index: 1; top: -.8em; left: 1ch; right: 1ch; display: flex; justify-content: space-between; gap: 1ch; white-space: nowrap; pointer-events: none; }
 .heading > * { padding: 0 1ch; background: var(--page); }
 .heading h3 { overflow: hidden; text-overflow: ellipsis; }
@@ -67,9 +67,12 @@ a { color: inherit; text-underline-offset: .2em; }
 [data-state="needs-you"] .badge::before { content: "! "; }
 .desk summary { cursor: pointer; list-style: none; }
 .desk summary::-webkit-details-marker { display: none; }
-.scene { position: relative; overflow: hidden; height: 184px; border-bottom: 1px solid var(--line); background-repeat: no-repeat, repeat-x; background-position: center top; background-size: 640px 184px, 64px 184px; image-rendering: pixelated; }
-.desk canvas { display: block; width: 160px; height: 152px; margin: 0 auto; position: relative; top: 28px; image-rendering: pixelated; }
-.desk .crew { position: absolute; top: 0; left: calc(50% - 320px); width: 640px; height: 184px; }
+.scene { --px: 4px; position: relative; overflow: hidden; height: calc(46 * var(--px)); border-bottom: 1px solid var(--line); background-repeat: no-repeat, repeat-x; background-position: center top; background-size: calc(160 * var(--px)) 100%, calc(16 * var(--px)) 100%; image-rendering: pixelated; }
+.desk canvas { display: block; width: calc(40 * var(--px)); height: calc(38 * var(--px)); margin: 0 auto; position: relative; top: calc(7 * var(--px)); image-rendering: pixelated; }
+.desk .crew { position: absolute; top: 0; left: calc(50% - 80 * var(--px)); width: calc(160 * var(--px)); height: calc(46 * var(--px)); }
+/* The four agents take the middle 120 of the 160 pixels: they must fit at every size. */
+@container (width < 480px) { .scene { --px: 3px; } }
+@container (width < 360px) { .scene { --px: 2px; } }
 .plate { padding: .75rem 1.5ch 0; }
 .plate p { overflow-wrap: anywhere; }
 .meter span { white-space: nowrap; }
@@ -138,9 +141,6 @@ td, th { text-align: left; font-weight: 400; padding: 0 3ch 0 0; }
 #theme button:hover, #theme select:hover { background: var(--track); }
 @media (max-width: 40rem) {
   #theme { float: none; justify-content: flex-start; margin: 0 0 .75rem; }
-  .scene { height: 138px; background-size: 480px 138px, 48px 138px; }
-  .desk canvas { width: 120px; height: 114px; top: 21px; }
-  .desk .crew { left: calc(50% - 240px); width: 480px; height: 138px; }
 }
 </style>
 </head>
@@ -310,17 +310,26 @@ function drawDesk(canvas, session, frame) {
 }
 
 /* The rest of the crew: [x, feet, pose] */
-const WALK = { from: 33, to: 117 };
-const SPOTS = [[105, 36, "board"], [36, 37, "desk"], [118, 36, "board"]];
+const SPOTS = [[48, 37, "board"], [101, 37, "board"], [27, 37, "right"], [125, 37, "desk"]];
+/* [note x, y, color, line x, line width] */
+const IDEAS = [[29, 5, "#3a94c5", 35, 6], [52, 6, "#df69ba", 46, 6], [33, 10, "#35a77c", 39, 3], [49, 11, "#e69875", 45, 4]];
+
+function ideaBoard(px, step) {
+  px(28, 25, 2, 12, INK); px(56, 25, 2, 12, INK); px(26, 37, 6, 1, INK); px(54, 37, 6, 1, INK);
+  px(26, 3, 34, 22, INK); px(27, 4, 32, 20, "#fdf6e3");
+  px(41, 5, 5, 4, "#dfa000"); px(42, 9, 3, 1, "#dfa000"); px(42, 10, 3, 2, "#5c6a72");
+  // Starts with every idea, which is what reduced motion keeps on screen.
+  const shown = (Math.floor(step / 12) + IDEAS.length - 1) % IDEAS.length + 1;
+  IDEAS.slice(0, shown).forEach(([x, y, color, line, width]) => { px(line, y + 1, width, 1, "#9da9a0"); px(x, y, 6, 4, color); });
+}
 
 function drawHelper(px, x, feet, pose, name, step) {
   const seed = hash(name);
   const skin = SKINS[(seed >>> 2) % 5], hair = HAIRS[(seed >>> 6) % 6], shirt = SHIRTS[(seed >>> 11) % 6];
-  const top = feet - 23, left = pose === "left", side = left || pose === "right";
+  const top = feet - 23;
   px(x, feet, 11, 1, "rgba(35, 42, 46, .25)");
   if (pose !== "desk") {
-    const stride = side && step % 2 ? 1 : 0;
-    px(x + 2 - stride, feet - 6, 3, 6, INK); px(x + 6 + stride, feet - 6, 3, 6, INK);
+    px(x + 2, feet - 6, 3, 6, INK); px(x + 6, feet - 6, 3, 6, INK);
   }
   px(x, top + 9, 11, 9, INK); px(x + 1, top + 10, 9, 7, shirt);
   px(x, top, 11, 10, INK); px(x + 1, top + 1, 9, 8, skin);
@@ -329,10 +338,17 @@ function drawHelper(px, x, feet, pose, name, step) {
     px(x + 1, top + 4, 9, 3, hair);
     const up = step % 12 < 6 ? 0 : 2;
     px(x + 9, top + 5 + up, 3, 7, INK); px(x + 10, top + 6 + up, 1, 5, shirt); px(x + 10, top + 4 + up, 1, 2, skin);
-  } else if (side) {
+  } else if (pose !== "desk") {
+    const left = pose === "left", talking = left === (step % 32 >= 16);
     px(left ? x + 7 : x + 1, top + 4, 3, 3, hair);
     px(left ? x + 2 : x + 8, top + 5, 1, 2, INK);
-    px(left ? x + 3 : x + 5, top + 12, 3, 4, "#fdf6e3");
+    if (!talking) return;
+    px(left ? x + 1 : x + 8, top + 8, 2, 1, INK);
+    const hand = feet - 12 - (step % 8 < 4);
+    px(left ? x - 4 : x + 10, hand, 5, 3, INK); px(left ? x - 3 : x + 10, hand + 1, 3, 1, skin);
+    const word = left ? x - 9 : x + 11;
+    px(word, top, 9, 6, INK); px(word + 1, top + 1, 7, 4, "#ffffff"); px(left ? word + 7 : word + 1, top + 6, 1, 1, INK);
+    for (let i = 0; i <= (step >> 1) % 3; i++) px(word + 2 + i * 2, top + 3, 1, 1, INK);
   } else {
     px(x + 3, top + 5, 1, 2, INK); px(x + 7, top + 5, 1, 2, INK);
     px(x - 4, feet - 8, 19, 3, INK); px(x - 3, feet - 7, 17, 1, "#d08a4e");
@@ -345,13 +361,12 @@ function drawHelper(px, x, feet, pose, name, step) {
 function drawCrew({ crew, session }, step) {
   crew.getContext("2d").clearRect(0, 0, crew.width, crew.height);
   const px = brush(crew);
-  const [walker, ...others] = session.agents;
-  const walkers = [walker, ...others.splice(SPOTS.length, 1)].filter(Boolean);
-  others.slice(0, SPOTS.length).forEach(({ id }, i) => drawHelper(px, ...SPOTS[i], id, step));
-  const length = WALK.to - WALK.from;
-  walkers.forEach(({ id }, i) => {
-    const at = (step + hash(session.id) + i * length) % (2 * length);
-    drawHelper(px, at < length ? WALK.from + at : WALK.to - (at - length), 40, at < length ? "right" : "left", id, step >> 1);
+  const { agents } = session;
+  if (agents.length) ideaBoard(px, step);
+  agents.slice(0, SPOTS.length).forEach(({ id }, i) => {
+    const [x, feet, pose] = SPOTS[i];
+    // The first one turns around once the third is there to talk to.
+    drawHelper(px, x, feet, i === 0 && agents.length > 2 ? "left" : pose, id, step);
   });
 }
 
@@ -383,8 +398,7 @@ function shelf(px, x, seed) {
   }
 }
 
-function windowAndCabinet(px, x, seed, sky) {
-  px(x, 3, 30, 15, INK); px(x + 1, 4, 28, 13, sky); px(x + 1, 14, 28, 3, "#83c092"); px(x + 4 + (seed % 5), 6, 7, 2, "#fdf6e3"); px(x + 18, 9, 6, 1, "#fdf6e3"); px(x + 14, 4, 2, 13, INK);
+function cabinet(px, x) {
   px(x + 3, 21, 24, 12, INK); px(x + 4, 22, 22, 9, "#a5622f"); px(x + 14, 22, 2, 9, INK); px(x + 11, 26, 2, 1, "#dfa000"); px(x + 17, 26, 2, 1, "#dfa000");
   px(x + 6, 17, 5, 4, "#df69ba"); px(x + 20, 18, 4, 3, "#fdf6e3");
 }
@@ -412,6 +426,19 @@ function waterCooler(px, x) {
   px(x, 22, 9, 15, INK); px(x + 1, 23, 7, 13, "#fdf6e3"); px(x + 2, 25, 2, 2, "#3a94c5"); px(x + 5, 25, 2, 2, "#f85552"); px(x + 2, 29, 5, 3, "#9da9a0");
 }
 
+/* Sun or moon sit at the left, where the main character does not cover them. */
+function skyWindow(px, sky) {
+  px(63, 3, 34, 18, INK); px(64, 4, 32, 16, sky); px(62, 20, 36, 2, INK); px(63, 20, 34, 1, "#d08a4e");
+  if (currentMode() === "dark") {
+    px(67, 5, 2, 1, "#fdf6e3"); px(66, 6, 2, 4, "#fdf6e3"); px(68, 8, 1, 2, "#fdf6e3"); px(69, 9, 2, 1, "#fdf6e3"); px(67, 10, 3, 1, "#fdf6e3");
+    for (const [x, y] of [[65, 14], [75, 5], [86, 6], [91, 9], [94, 5], [93, 15]]) px(x, y, 1, 1, "#fdf6e3");
+  } else {
+    px(67, 7, 3, 3, "#dfa000");
+    for (const [x, y] of [[68, 5], [68, 11], [65, 8], [71, 8], [66, 6], [70, 6], [66, 10], [70, 10]]) px(x, y, 1, 1, "#dfa000");
+    px(88, 7, 6, 2, "#fdf6e3"); px(90, 6, 3, 1, "#fdf6e3");
+  }
+}
+
 function paintScene(parts) {
   const { id, tasks } = parts.session;
   const seed = hash(id);
@@ -423,9 +450,10 @@ function paintScene(parts) {
   const furniture = tile(160, 46, (px) => {
     const [left, right] = seed & 1 ? [plant, waterCooler] : [waterCooler, plant];
     px(61, 40, 38, 5, "rgba(35, 42, 46, .18)");
-    if (seed & 2) shelf(px, 27, seed >>> 3); else windowAndCabinet(px, 27, seed >>> 3, sky);
+    if (seed & 2) shelf(px, 27, seed >>> 3); else cabinet(px, 27);
+    skyWindow(px, sky);
     whiteboard(px, 100, tasks);
-    left(px, 15); right(px, 135);
+    left(px, 3); right(px, 147);
   });
   parts.scene.style.backgroundImage = `${furniture}, ${room}`;
 }
@@ -679,6 +707,7 @@ $("mode").onclick = () => {
   applyMode();
 };
 systemDark.onchange = applyMode;
+window.onstorage = applyMode;
 applyMode();
 for (const input of document.querySelectorAll("[name=range]")) input.onchange = renderStats;
 // shortcut: browsers allow about six of these per host, share one across tabs if more are ever kept open.

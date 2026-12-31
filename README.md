@@ -177,7 +177,14 @@ La etiqueta de la esquina superior derecha dice en qué está cada sesión:
 
 Si espera por otro motivo, dice `! needs you` en rojo. El título de la pestaña cuenta las sesiones que esperan un permiso o una respuesta.
 
-Si la sesión tiene agentes trabajando, salen detrás del personaje principal: caminando, frente al pizarrón o en otro escritorio. Se dibujan hasta cinco; el panel dice cuántos son y, al hacer clic, qué hace cada uno. Uno que se corta a medias puede seguir ahí hasta que cierres la sesión.
+Si la sesión tiene agentes trabajando, salen detrás del personaje principal, que es quien los coordina:
+
+1. El primero hace una lluvia de ideas en su propio pizarrón.
+2. El segundo está frente al pizarrón de las tareas.
+3. El tercero discute las ideas con el primero.
+4. El cuarto trabaja en un escritorio al fondo.
+
+Del quinto en adelante no se dibujan, pero el panel dice cuántos son y, al hacer clic, qué hace cada uno. El orden es el de su id, no el de llegada: cuando uno termina o llega otro, los demás pueden cambiar de lugar. Uno que se corta a medias puede seguir ahí hasta que cierres la sesión.
 
 Cada panel muestra el avance de las tareas de la rama (`.scratch/tasks/`), y el pizarrón de la oficina lleva una nota por tarea, hasta 15: verde si está hecha, amarilla si falta. Al hacer clic salen la lista, la rama y el tiempo de trabajo. Después van las estadísticas de hoy, 7 o 30 días y los últimos 7 kickoffs con su tipo, ticket, rama y PR.
 
@@ -187,7 +194,7 @@ En pantallas anchas, las sesiones y las estadísticas van lado a lado:
 
 ![Vista ancha: a la izquierda cuatro sesiones con su oficina, a la derecha las estadísticas de 7 días y abajo los últimos kickoffs](docs/images/dashboard-wide.png)
 
-El costo es el estimado de Claude Code, que lo guarda, igual que las líneas, al cerrar cada sesión. El tema es Everforest, con un botón arriba a la derecha para cambiar entre claro y oscuro; al inicio sigue al sistema.
+El costo es el estimado de Claude Code, que lo guarda, igual que las líneas, al cerrar cada sesión. El tema es Everforest, con un botón arriba a la derecha para cambiar entre claro y oscuro; al inicio sigue al sistema. La ventana de cada oficina muestra el sol en modo claro y la luna en modo oscuro.
 
 Es de solo lectura, no usa dependencias y solo acepta conexiones de tu equipo. Lee archivos internos de Claude Code (`sessions/` y `projects/`), cuyo formato puede cambiar entre versiones.
 
